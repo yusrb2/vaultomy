@@ -20,6 +20,7 @@ interface BaseVaultEntry {
   type: VaultEntryType;
   title: string;
   notes?: string;
+  favorite?: boolean;
   createdAt: string;
   updatedAt: string;
   sourceApp?: EcosystemAppId;

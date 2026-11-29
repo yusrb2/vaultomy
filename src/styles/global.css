@@ -3,12 +3,15 @@
 @theme {
   --font-sans: "Onest", system-ui, -apple-system, sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
-  --color-paper: #F7F5F0;
-  --color-surface: #EFECE4;
-  --color-ink: #18181B;
-  --color-muted: #52525B;
-  --color-riso-red: #D93829;
-  --color-riso-green: #1E6B52;
+  --color-paper: #F8F5EE;
+  --color-surface: #EFECE2;
+  --color-ink: #1C1917;
+  --color-muted: #57534E;
+  --color-border-soft: #D6D1C4;
+  --color-cobalt: #1D4ED8;
+  --color-mustard: #D97706;
+  --color-riso-red: #DC2626;
+  --color-riso-green: #15803D;
 }
 
 @layer base {
@@ -31,7 +34,7 @@
   }
 
   *:focus-visible {
-    outline: 2px solid var(--color-ink);
+    outline: 2px solid var(--color-cobalt);
     outline-offset: 2px;
   }
 }
@@ -40,31 +43,44 @@
   border: 1px solid var(--color-ink);
 }
 
+.archive-border {
+  border: 1.5px solid var(--color-ink);
+}
+
+.soft-border {
+  border: 1px solid var(--color-border-soft);
+}
+
 .hairline-b {
-  border-bottom: 1px solid var(--color-ink);
+  border-bottom: 1px solid var(--color-border-soft);
 }
 
 .hairline-t {
-  border-top: 1px solid var(--color-ink);
+  border-top: 1px solid var(--color-border-soft);
 }
 
 .hairline-r {
-  border-right: 1px solid var(--color-ink);
+  border-right: 1px solid var(--color-border-soft);
 }
 
-.redacted-block {
+.redacted-block,
+.redacted-strip {
   position: relative;
   display: inline-flex;
   align-items: center;
-  min-height: 2rem;
+  min-height: 2.125rem;
   font-family: var(--font-mono);
+  border-radius: 0.375rem;
   overflow: hidden;
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-border-soft);
 }
 
 .redacted-curtain {
   position: absolute;
   inset: 0;
   background-color: var(--color-ink);
+  border-right: 3px solid var(--color-cobalt);
   transform-origin: left center;
   z-index: 2;
 }
@@ -72,6 +88,24 @@
 .redacted-value {
   position: relative;
   z-index: 1;
-  padding: 0.125rem 0.375rem;
+  padding: 0.25rem 0.625rem;
   user-select: all;
+}
+
+.fab-safe {
+  bottom: calc(1.25rem + env(safe-area-inset-bottom));
+}
+
+.bottom-sheet-panel {
+  border-top: 1.5px solid var(--color-ink);
+  border-left: 1.5px solid var(--color-ink);
+  border-right: 1.5px solid var(--color-ink);
+  padding-bottom: env(safe-area-inset-bottom);
+}
+
+@media (min-width: 640px) {
+  .bottom-sheet-panel {
+    border: 1.5px solid var(--color-ink);
+    padding-bottom: 0;
+  }
 }
