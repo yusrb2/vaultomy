@@ -1,8 +1,9 @@
 ---
-import "@fontsource/onest/400.css";
-import "@fontsource/onest/500.css";
-import "@fontsource/onest/600.css";
-import "@fontsource/onest/700.css";
+import "@fontsource/fredoka/600.css";
+import "@fontsource/fredoka/700.css";
+import "@fontsource/plus-jakarta-sans/500.css";
+import "@fontsource/plus-jakarta-sans/600.css";
+import "@fontsource/plus-jakarta-sans/700.css";
 import "@fontsource/jetbrains-mono/400.css";
 import "@fontsource/jetbrains-mono/500.css";
 import "@fontsource/jetbrains-mono/600.css";
@@ -17,12 +18,12 @@ const { title = "Vaultomy — Brankas Lokal AES-256" } = Astro.props;
 ---
 
 <!doctype html>
-<html lang="id">
+<html lang="id" data-theme="light">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-    <meta name="theme-color" content="#F8F5EE" />
-    <meta name="color-scheme" content="light" />
+    <meta name="theme-color" content="#F3F2F8" />
+    <meta name="color-scheme" content="light dark" />
     <meta
       name="description"
       content="Brankas lokal terenkripsi AES-256 langsung di perangkat. Tanpa cloud, tanpa akun, tanpa telemetri."
@@ -31,8 +32,17 @@ const { title = "Vaultomy — Brankas Lokal AES-256" } = Astro.props;
     <link rel="manifest" href="/manifest.webmanifest" />
     <link rel="apple-touch-icon" href="/icons/icon-192.png" />
     <title>{title}</title>
+    <script is:inline>
+      try {
+        var savedTheme = localStorage.getItem('vaultomy_theme');
+        var resolved = savedTheme === 'dark' ? 'dark' : 'light';
+        document.documentElement.dataset.theme = resolved;
+        var meta = document.querySelector('meta[name="theme-color"]');
+        if (meta) meta.setAttribute('content', resolved === 'dark' ? '#14151C' : '#F3F2F8');
+      } catch (e) {}
+    </script>
   </head>
-  <body class="bg-paper text-ink font-sans antialiased selection:bg-ink selection:text-paper">
+  <body class="vault-canvas text-[var(--ink)] font-sans antialiased selection:bg-[var(--accent-soft)] selection:text-[var(--accent-ink)]">
     <div class="min-h-dvh flex flex-col">
       <slot />
     </div>
