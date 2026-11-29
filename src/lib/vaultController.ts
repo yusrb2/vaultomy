@@ -25,6 +25,7 @@ import {
 import { generatePassword, generatePin } from './generator';
 import {
   clearClipboard,
+  initNativeStatusBar,
   onAppBackground,
   onDeepLinkOpen,
   triggerHaptic,
@@ -1283,6 +1284,7 @@ export function initVaultController(
     }
   });
 
+  void initNativeStatusBar();
   refreshLockMode();
 
   return {

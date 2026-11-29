@@ -13,7 +13,14 @@ Seluruh operasi kriptografi memakai **Native Web Crypto API** bawaan browser/And
 - **Key Derivation:** `PBKDF2` dengan `SHA-256`, `310.000` iterasi, dan `16-byte` random salt per brankas.
 - **Cipher:** `AES-GCM 256-bit` dengan `12-byte` random IV baru setiap kali brankas disimpan.
 - **Memori Sesi:** `CryptoKey` berstatus non-extractable (`extractable: false`) dan hanya hidup di RAM sesi aktif. Buffer passphrase di-zero-out setelah derivasi kunci; menutup tab, pindah ke aplikasi lain, memindahkan aplikasi Android ke background, atau diam selama 3 menit langsung menghancurkan kunci dari memori.
-- **Perlindungan Layar & Clipboard:** Nilai rahasia tertutup blok tinta solid (`Intip` membuka tampilan selama 10 detik), sedangkan penyalinan memicu penghapusan clipboard otomatis dalam 20 detik.
+- **Perlindungan Layar & Clipboard:** Nilai rahasia tertutup blok strip tinta (`Intip` membuka tampilan selama 10 detik), sedangkan penyalinan memicu penghapusan clipboard otomatis dalam 20 detik.
+
+---
+
+## Identitas Visual & Ergonomi Android
+
+- **Palet Arsip Hangat:** Latar kertas arsip `#F8F5EE`, permukaan manila `#EFECE2`, tinta espresso `#1C1917`, aksen identitas **Cobalt Blueprint** `#1D4ED8`, serta **Marigold Mustard** `#D97706` untuk entri favorit, badge sumber `via Walletomy`, dan indikator entropi menengah.
+- **Ergonomi Satu Tangan:** Tombol aksi minimum `48x48px`, **Floating Action Button** `+ Simpan Rahasia` di sudut kanan bawah (`env(safe-area-inset-bottom)`), **Bottom Sheet Modal** untuk form entri/generator/cadangan, serta `@capacitor/status-bar` agar status bar Android menyatu dengan latar `#F8F5EE`.
 
 ---
 
@@ -27,7 +34,7 @@ Vaultomy terhubung dengan modul lokal `yusrb2` lain tanpa pernah membocorkan pla
 | **Walletomy** | Menerima kiriman PIN kartu/rekening via `?bridge=<lz_payload>&source=walletomy` (atau `vaultomy://`) dan menyediakan pintasan **Buka Walletomy** tanpa membawa PIN. |
 | **PoorDrops** | Mengekspor paket ciphertext `.vaultomy` terenkripsi (AES-GCM-256) langsung ke `poordrops` untuk transfer antar-perangkat via jaringan lokal. |
 | **Cornell Notes & Lobotomi** | Mengkarantina teks sensitif yang tidak sengaja ditulis di catatan atau pembersih pikiran menjadi **Catatan Rahasia Terenkripsi**. |
-| **Calctopsy** | Dapat diakses dari Ecosystem Quick-Switcher; berpindah modul otomatis mengunci Vaultomy seketika. |
+| **Calctopsy** | Dapat diakses dari Ecosystem Switcher; berpindah modul otomatis mengunci Vaultomy seketika. |
 
 ---
 
@@ -59,6 +66,8 @@ npx cap sync android
 # Kompilasi Debug APK via Gradle
 cd android && ./gradlew assembleDebug
 ```
+
+Plugin natif Android yang terpasang: `@capacitor/app`, `@capacitor/clipboard`, `@capacitor/filesystem`, `@capacitor/haptics`, `@capacitor/share`, dan `@capacitor/status-bar`.
 
 Konfigurasi keamanan native di `android/app/src/main/AndroidManifest.xml`:
 - `android:allowBackup="false"` mencegah pencadangan otomatis OS atas data lokal aplikasi.

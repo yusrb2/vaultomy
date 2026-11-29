@@ -4,9 +4,20 @@ import { Clipboard } from '@capacitor/clipboard';
 import { Directory, Encoding, Filesystem } from '@capacitor/filesystem';
 import { Haptics, ImpactStyle, NotificationType } from '@capacitor/haptics';
 import { Share } from '@capacitor/share';
+import { StatusBar, Style } from '@capacitor/status-bar';
 
 export function isNativeAndroid(): boolean {
   return Capacitor.isNativePlatform();
+}
+
+export async function initNativeStatusBar(): Promise<void> {
+  if (!Capacitor.isNativePlatform()) return;
+  try {
+    await StatusBar.setBackgroundColor({ color: '#F8F5EE' });
+    await StatusBar.setStyle({ style: Style.Light });
+  } catch {
+    // Ignore on platforms where StatusBar customization is unsupported
+  }
 }
 
 export async function writeClipboard(text: string): Promise<boolean> {
