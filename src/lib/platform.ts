@@ -1,57 +1,18 @@
-interface CapacitorPluginMap {
-  App?: {
-    addListener: (
-      event: string,
-      cb: (data: Record<string, unknown>) => void
-    ) => Promise<{ remove: () => Promise<void> }>;
-  };
-  Clipboard?: {
-    write: (options: { string: string }) => Promise<void>;
-  };
-  Haptics?: {
-    impact: (options: { style: 'LIGHT' | 'MEDIUM' | 'HEAVY' }) => Promise<void>;
-    notification: (options: { type: 'SUCCESS' | 'WARNING' | 'ERROR' }) => Promise<void>;
-  };
-  Filesystem?: {
-    writeFile: (options: {
-      path: string;
-      data: string;
-      directory: string;
-      encoding: string;
-    }) => Promise<{ uri: string }>;
-  };
-  Share?: {
-    share: (options: {
-      title?: string;
-      text?: string;
-      url?: string;
-      files?: string[];
-      dialogTitle?: string;
-    }) => Promise<void>;
-  };
-}
-
-interface CapacitorGlobal {
-  isNativePlatform?: () => boolean;
-  Plugins?: CapacitorPluginMap;
-}
-
-function getCapacitor(): CapacitorGlobal | null {
-  if (typeof window === 'undefined') return null;
-  const cap = (window as unknown as { Capacitor?: CapacitorGlobal }).Capacitor;
-  return cap ?? null;
-}
+import { Capacitor } from '@capacitor/core';
+import { App } from '@capacitor/app';
+import { Clipboard } from '@capacitor/clipboard';
+import { Directory, Encoding, Filesystem } from '@capacitor/filesystem';
+import { Haptics, ImpactStyle, NotificationType } from '@capacitor/haptics';
+import { Share } from '@capacitor/share';
 
 export function isNativeAndroid(): boolean {
-  const cap = getCapacitor();
-  return Boolean(cap?.isNativePlatform?.());
+  return Capacitor.isNativePlatform();
 }
 
 export async function writeClipboard(text: string): Promise<boolean> {
-  const cap = getCapacitor();
-  if (cap?.isNativePlatform?.() && cap.Plugins?.Clipboard) {
+  if (Capacitor.isNativePlatform()) {
     try {
-      await cap.Plugins.Clipboard.write({ string: text });
+      await Clipboard.write({ string: text });
       return true;
     } catch {
       // Fallback to browser API below
@@ -89,10 +50,9 @@ export async function writeClipboard(text: string): Promise<boolean> {
 }
 
 export async function clearClipboard(): Promise<void> {
-  const cap = getCapacitor();
-  if (cap?.isNativePlatform?.() && cap.Plugins?.Clipboard) {
+  if (Capacitor.isNativePlatform()) {
     try {
-      await cap.Plugins.Clipboard.write({ string: '' });
+      await Clipboard.write({ string: '' });
       return;
     } catch {
       // Fallback below
@@ -111,17 +71,16 @@ export async function clearClipboard(): Promise<void> {
 export async function triggerHaptic(
   type: 'light' | 'medium' | 'success' | 'warning'
 ): Promise<void> {
-  const cap = getCapacitor();
-  if (cap?.isNativePlatform?.() && cap.Plugins?.Haptics) {
+  if (Capacitor.isNativePlatform()) {
     try {
       if (type === 'success') {
-        await cap.Plugins.Haptics.notification({ type: 'SUCCESS' });
+        await Haptics.notification({ type: NotificationType.Success });
       } else if (type === 'warning') {
-        await cap.Plugins.Haptics.notification({ type: 'WARNING' });
+        await Haptics.notification({ type: NotificationType.Warning });
       } else if (type === 'medium') {
-        await cap.Plugins.Haptics.impact({ style: 'MEDIUM' });
+        await Haptics.impact({ style: ImpactStyle.Medium });
       } else {
-        await cap.Plugins.Haptics.impact({ style: 'LIGHT' });
+        await Haptics.impact({ style: ImpactStyle.Light });
       }
       return;
     } catch {
@@ -140,20 +99,15 @@ export async function shareOrDownloadBackup(
   filename: string,
   content: string
 ): Promise<'shared' | 'downloaded'> {
-  const cap = getCapacitor();
-  if (
-    cap?.isNativePlatform?.() &&
-    cap.Plugins?.Filesystem &&
-    cap.Plugins?.Share
-  ) {
+  if (Capacitor.isNativePlatform()) {
     try {
-      const result = await cap.Plugins.Filesystem.writeFile({
+      const result = await Filesystem.writeFile({
         path: filename,
         data: content,
-        directory: 'CACHE',
-        encoding: 'utf8',
+        directory: Directory.Cache,
+        encoding: Encoding.UTF8,
       });
-      await cap.Plugins.Share.share({
+      await Share.share({
         title: filename,
         text: 'Cadangan terenkripsi Vaultomy (.vaultomy)',
         url: result.uri,
@@ -207,14 +161,13 @@ export function onAppBackground(callback: () => void): () => void {
   document.addEventListener('visibilitychange', handleVisibility);
 
   let removeCapListener: (() => Promise<void>) | null = null;
-  const cap = getCapacitor();
-  if (cap?.isNativePlatform?.() && cap.Plugins?.App) {
-    void cap.Plugins.App.addListener('appStateChange', (state) => {
-      if (state && state.isActive === false) {
+  if (Capacitor.isNativePlatform()) {
+    void App.addListener('appStateChange', (state) => {
+      if (!state.isActive) {
         callback();
       }
     }).then((handle) => {
-      removeCapListener = handle.remove;
+      removeCapListener = () => handle.remove();
     });
   }
 
@@ -228,14 +181,13 @@ export function onAppBackground(callback: () => void): () => void {
 
 export function onDeepLinkOpen(callback: (url: string) => void): () => void {
   let removeCapListener: (() => Promise<void>) | null = null;
-  const cap = getCapacitor();
-  if (cap?.isNativePlatform?.() && cap.Plugins?.App) {
-    void cap.Plugins.App.addListener('appUrlOpen', (data) => {
-      if (typeof data?.url === 'string' && data.url.length > 0) {
-        callback(data.url);
+  if (Capacitor.isNativePlatform()) {
+    void App.addListener('appUrlOpen', (event) => {
+      if (event.url) {
+        callback(event.url);
       }
     }).then((handle) => {
-      removeCapListener = handle.remove;
+      removeCapListener = () => handle.remove();
     });
   }
 
