@@ -43,6 +43,8 @@ import {
   animateRedactReveal,
   animateUnlockTransition,
 } from './animations';
+import { initInteractiveGuide } from './guide';
+import { applyStaticTranslations, getDict, onLangChange, toggleLang } from './i18n';
 import { renderIcon } from './icons';
 
 const AUTO_LOCK_SECONDS = 180;
@@ -136,6 +138,11 @@ export function initVaultController(
   const lockImportInput = document.getElementById('lock-import-file-input') as HTMLInputElement;
   const toggleThemeLockBtn = document.getElementById('toggle-theme-lock-btn') as HTMLButtonElement | null;
   const toggleThemeWorkspaceBtn = document.getElementById('toggle-theme-workspace-btn') as HTMLButtonElement | null;
+  const langToggleLockBtn = document.getElementById('lang-toggle-lock') as HTMLButtonElement | null;
+  const langToggleWorkspaceBtn = document.getElementById('lang-toggle-workspace') as HTMLButtonElement | null;
+  const openGuideLockBtn = document.getElementById('open-guide-lock-btn') as HTMLButtonElement | null;
+  const openGuideWorkspaceBtn = document.getElementById('open-guide-workspace-btn') as HTMLButtonElement | null;
+  const startGuideBtn = document.getElementById('start-guide-btn') as HTMLButtonElement | null;
 
   const autolockTimerEl = document.getElementById('autolock-timer') as HTMLElement;
   const lockVaultBtn = document.getElementById('lock-vault-btn') as HTMLButtonElement;
@@ -217,16 +224,17 @@ export function initVaultController(
   }
 
   function refreshLockMode(): void {
+    const dict = getDict();
     const existing = loadEncryptedEnvelope();
     if (!existing) {
-      lockHeadline.textContent = 'Buat brankas baru di perangkat ini.';
-      unlockSubmitLabel.textContent = 'Buat Brankas Terenkripsi';
+      lockHeadline.textContent = dict.lock.headlineSetup;
+      unlockSubmitLabel.textContent = dict.lock.submitCreate;
       setupConfirmWrap.classList.remove('hidden');
       setupConfirmInput.required = true;
       syncMeta('uninitialized');
     } else {
-      lockHeadline.textContent = 'Brankas terkunci. Masukkan sandi utama untuk buka.';
-      unlockSubmitLabel.textContent = 'Buka Brankas';
+      lockHeadline.textContent = dict.lock.headlineLocked;
+      unlockSubmitLabel.textContent = dict.lock.submitUnlock;
       setupConfirmWrap.classList.add('hidden');
       setupConfirmInput.required = false;
       syncMeta('locked');
@@ -266,11 +274,11 @@ export function initVaultController(
 
   async function copySecretWithAutoClear(
     value: string,
-    label = 'Rahasia'
+    label: string = getDict().toast.defaultLabel
   ): Promise<void> {
     const copied = await writeClipboard(value);
     if (!copied) {
-      showToastMessage('Gagal menyalin ke clipboard.', 4);
+      showToastMessage(getDict().toast.copyFailed, 4);
       return;
     }
 
@@ -281,7 +289,7 @@ export function initVaultController(
     }
 
     let remaining = CLIPBOARD_CLEAR_SECONDS;
-    toastTextEl.textContent = `${label} tersalin! Jejak clipboard otomatis dihapus dalam ${remaining}d.`;
+    toastTextEl.textContent = getDict().toast.copiedCountdown(label, remaining);
     toastBarEl.style.width = '100%';
     toastEl.classList.remove('hidden');
 
@@ -295,7 +303,7 @@ export function initVaultController(
         void clearClipboard();
         toastEl.classList.add('hidden');
       } else {
-        toastTextEl.textContent = `${label} tersalin! Jejak clipboard otomatis dihapus dalam ${remaining}d.`;
+        toastTextEl.textContent = getDict().toast.copiedCountdown(label, remaining);
         toastBarEl.style.width = `${(remaining / CLIPBOARD_CLEAR_SECONDS) * 100}%`;
       }
     }, 1000);
@@ -329,7 +337,7 @@ export function initVaultController(
       autoLockRemaining -= 1;
       updateAutoLockDisplay();
       if (autoLockRemaining <= 0) {
-        lockVault('Brankas dikunci otomatis setelah 3 menit tidak aktif.');
+        lockVault(getDict().lock.idleLockReason);
       }
     }, 1000);
   }
@@ -432,6 +440,7 @@ export function initVaultController(
     label: string,
     secretValue: string
   ): string {
+    const dict = getDict();
     const peekId = `${entryId}:${fieldKey}`;
     return `
       <div class="flex flex-wrap items-center justify-between gap-2 py-2.5 border-t border-[var(--border-soft)]">
@@ -453,7 +462,7 @@ export function initVaultController(
             class="vault-key min-h-12 min-w-12 px-3 rounded-xl bg-[var(--surface-soft)] text-[var(--ink)] inline-flex items-center gap-1.5 text-xs font-mono font-bold uppercase tracking-wider"
           >
             ${renderIcon('eye')}
-            <span>Intip</span>
+            <span>${escapeHtml(dict.common.peek)}</span>
           </button>
           <button
             type="button"
@@ -463,7 +472,7 @@ export function initVaultController(
             class="vault-key min-h-12 min-w-12 px-3 rounded-xl bg-[var(--surface)] text-[var(--ink)] inline-flex items-center gap-1.5 text-xs font-mono font-bold uppercase tracking-wider"
           >
             ${renderIcon('copy')}
-            <span>Salin</span>
+            <span>${escapeHtml(dict.common.copy)}</span>
           </button>
         </div>
       </div>
@@ -471,24 +480,25 @@ export function initVaultController(
   }
 
   function renderEntryRow(entry: VaultEntry): string {
+    const dict = getDict();
     const typeBadges: Record<VaultEntryType, { label: string; icon: string; pillClass: string }> = {
       login: {
-        label: 'LOGIN',
+        label: dict.entry.badgeLogin,
         icon: renderIcon('key-round', 'w-3.5 h-3.5'),
         pillClass: 'bg-[var(--porcelain)] text-[var(--porcelain-ink)]',
       },
       pin_card: {
-        label: 'PIN & KARTU',
+        label: dict.entry.badgePin,
         icon: renderIcon('credit-card', 'w-3.5 h-3.5'),
         pillClass: 'bg-[var(--mustard-soft)] text-[var(--mustard-ink)]',
       },
       recovery_codes: {
-        label: '2FA CODES',
+        label: dict.entry.badgeRecovery,
         icon: renderIcon('shield-alert', 'w-3.5 h-3.5'),
         pillClass: 'bg-[var(--accent-soft)] text-[var(--accent-ink)]',
       },
       secret_note: {
-        label: 'CATATAN',
+        label: dict.entry.badgeNote,
         icon: renderIcon('file-text', 'w-3.5 h-3.5'),
         pillClass: 'bg-[var(--mint)] text-[var(--mint-ink)]',
       },
@@ -506,16 +516,16 @@ export function initVaultController(
       bodyHtml = `
         <div class="flex flex-wrap items-center justify-between gap-2 py-2 border-t border-[var(--border-soft)]">
           <div class="min-w-0">
-            <span class="block font-mono text-[11px] uppercase tracking-wider text-[var(--ink-muted)]">Username / Email</span>
+            <span class="block font-mono text-[11px] uppercase tracking-wider text-[var(--ink-muted)]">${escapeHtml(dict.entry.cardUsername)}</span>
             <p class="font-mono text-sm text-[var(--ink)] break-all mt-0.5">${escapeHtml(entry.username || '-')}</p>
           </div>
           ${
             entry.username
-              ? `<button type="button" data-action="copy" data-copy-label="Username" data-copy-value="${escapeHtml(entry.username)}" class="vault-key min-h-12 min-w-12 px-3 rounded-xl bg-[var(--surface)] text-[var(--ink)] inline-flex items-center gap-1.5 text-xs font-mono font-bold uppercase tracking-wider">${renderIcon('copy')}<span>Salin</span></button>`
+              ? `<button type="button" data-action="copy" data-copy-label="${escapeHtml(dict.entry.cardUsername)}" data-copy-value="${escapeHtml(entry.username)}" class="vault-key min-h-12 min-w-12 px-3 rounded-xl bg-[var(--surface)] text-[var(--ink)] inline-flex items-center gap-1.5 text-xs font-mono font-bold uppercase tracking-wider">${renderIcon('copy')}<span>${escapeHtml(dict.common.copy)}</span></button>`
               : ''
           }
         </div>
-        ${renderRedactedField(entry.id, 'password', 'Password', entry.password)}
+        ${renderRedactedField(entry.id, 'password', dict.entry.passwordLabel, entry.password)}
         ${
           entry.url
             ? `<p class="pt-2 border-t border-[var(--border-soft)] font-mono text-xs text-[var(--ink-muted)] truncate">URL: <span class="text-[var(--ink)]">${escapeHtml(entry.url)}</span></p>`
@@ -526,23 +536,23 @@ export function initVaultController(
       bodyHtml = `
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 py-2 border-t border-[var(--border-soft)]">
           <div>
-            <span class="block font-mono text-[11px] uppercase tracking-wider text-[var(--ink-muted)]">Bank / Penerbit</span>
+            <span class="block font-mono text-[11px] uppercase tracking-wider text-[var(--ink-muted)]">${escapeHtml(dict.entry.cardIssuer)}</span>
             <p class="text-sm font-semibold mt-0.5">${escapeHtml(entry.issuer || '-')}</p>
           </div>
           <div>
-            <span class="block font-mono text-[11px] uppercase tracking-wider text-[var(--ink-muted)]">Nomor Kartu / Rekening</span>
+            <span class="block font-mono text-[11px] uppercase tracking-wider text-[var(--ink-muted)]">${escapeHtml(dict.entry.cardAccount)}</span>
             <p class="font-mono text-sm mt-0.5">${escapeHtml(entry.cardOrAccountNumber || '-')}</p>
           </div>
         </div>
-        ${renderRedactedField(entry.id, 'pin', 'PIN Rahasia', entry.pin)}
+        ${renderRedactedField(entry.id, 'pin', dict.entry.cardPin, entry.pin)}
         <div class="pt-2.5 border-t border-[var(--border-soft)] flex flex-wrap items-center justify-between gap-2">
-          <span class="font-mono text-[11px] text-[var(--ink-muted)]">Tautan keuangan tanpa membawa PIN.</span>
+          <span class="font-mono text-[11px] text-[var(--ink-muted)]">${escapeHtml(dict.entry.cardWalletomyHint)}</span>
           <button
             type="button"
             data-action="open-walletomy"
             class="vault-key min-h-12 px-3.5 rounded-full bg-[var(--mint)] text-[var(--mint-ink)] inline-flex items-center gap-1.5 font-mono text-xs font-bold uppercase tracking-wider"
           >
-            <span>Buka Walletomy</span>
+            <span>${escapeHtml(dict.entry.cardOpenWalletomy)}</span>
             ${renderIcon('external-link', 'w-3.5 h-3.5')}
           </button>
         </div>
@@ -569,7 +579,7 @@ export function initVaultController(
                 class="vault-key min-h-12 min-w-12 px-2.5 rounded-xl bg-[var(--surface)] text-[var(--ink)] inline-flex items-center gap-1 text-xs font-mono font-bold uppercase tracking-wider"
               >
                 ${renderIcon('eye', 'w-3.5 h-3.5')}
-                <span>Intip</span>
+                <span>${escapeHtml(dict.common.peek)}</span>
               </button>
               <button
                 type="button"
@@ -578,15 +588,15 @@ export function initVaultController(
                 data-code-index="${idx}"
                 class="vault-key min-h-12 px-2.5 rounded-xl ${item.used ? 'bg-[var(--surface-soft)] text-[var(--ink-muted)]' : 'bg-[var(--surface)] text-[var(--ink)]'} font-mono text-[11px] font-bold uppercase tracking-wider"
               >
-                ${item.used ? 'Terpakai' : 'Tandai'}
+                ${item.used ? escapeHtml(dict.entry.cardUsed) : escapeHtml(dict.entry.cardMarkUsed)}
               </button>
               <button
                 type="button"
                 data-action="copy"
-                data-copy-label="Kode 2FA"
+                data-copy-label="2FA"
                 data-copy-value="${escapeHtml(item.code)}"
                 class="vault-key min-h-12 min-w-12 px-2.5 rounded-xl bg-[var(--surface)] text-[var(--ink)] inline-flex items-center justify-center"
-                aria-label="Salin kode"
+                aria-label="${escapeHtml(dict.common.copy)}"
               >
                 ${renderIcon('copy', 'w-3.5 h-3.5')}
               </button>
@@ -598,15 +608,15 @@ export function initVaultController(
 
       bodyHtml = `
         <div class="py-2 border-t border-[var(--border-soft)] flex items-center justify-between font-mono text-xs">
-          <span class="text-[var(--ink-muted)]">Layanan: <strong class="text-[var(--ink)]">${escapeHtml(entry.service || entry.title)}</strong></span>
-          <span class="vault-pill text-[10px] border border-[var(--border-soft)] ${remaining === 0 ? 'bg-[var(--blush)] text-[var(--blush-ink)]' : 'bg-[var(--mint)] text-[var(--mint-ink)]'}">${remaining}/${entry.codes.length} tersisa</span>
+          <span class="text-[var(--ink-muted)]">${escapeHtml(dict.entry.cardService)}: <strong class="text-[var(--ink)]">${escapeHtml(entry.service || entry.title)}</strong></span>
+          <span class="vault-pill text-[10px] border border-[var(--border-soft)] ${remaining === 0 ? 'bg-[var(--blush)] text-[var(--blush-ink)]' : 'bg-[var(--mint)] text-[var(--mint-ink)]'}">${escapeHtml(dict.entry.cardRemaining(remaining, entry.codes.length))}</span>
         </div>
-        ${renderRedactedField(entry.id, 'allcodes', 'Salin Semua Kode', entry.codes.map((c) => c.code).join('\n'))}
+        ${renderRedactedField(entry.id, 'allcodes', dict.entry.cardAllCodes, entry.codes.map((c) => c.code).join('\n'))}
         <div class="mt-2 p-2.5 vault-well">${codesRows}</div>
       `;
     } else if (entry.type === 'secret_note') {
       bodyHtml = `
-        ${renderRedactedField(entry.id, 'note', 'Isi Catatan Rahasia', entry.content)}
+        ${renderRedactedField(entry.id, 'note', dict.entry.cardNoteContent, entry.content)}
       `;
     }
 
@@ -619,7 +629,7 @@ export function initVaultController(
             <div class="flex flex-wrap items-center gap-1.5 mb-1.5">
               <span class="vault-pill text-[10px] border border-[var(--border)] ${badge.pillClass}">
                 ${badge.icon}
-                <span>${badge.label}</span>
+                <span>${escapeHtml(badge.label)}</span>
               </span>
               ${sourceTag}
             </div>
@@ -636,7 +646,7 @@ export function initVaultController(
               type="button"
               data-action="toggle-favorite"
               data-entry-id="${escapeHtml(entry.id)}"
-              aria-label="${isFav ? 'Hapus dari favorit' : 'Tandai favorit'}"
+              aria-label="${isFav ? escapeHtml(dict.entry.favRemoveAria) : escapeHtml(dict.entry.favAddAria)}"
               class="vault-key min-h-12 min-w-12 px-2.5 rounded-full ${isFav ? 'bg-[var(--mustard-soft)] text-[var(--mustard-ink)]' : 'bg-[var(--surface-soft)] text-[var(--ink-muted)]'} inline-flex items-center justify-center"
             >
               ${renderIcon(isFav ? 'star-filled' : 'star')}
@@ -648,7 +658,7 @@ export function initVaultController(
               class="vault-key min-h-12 min-w-12 px-3 rounded-full bg-[var(--surface-soft)] text-[var(--ink)] inline-flex items-center gap-1.5 text-xs font-mono font-bold uppercase tracking-wider"
             >
               ${renderIcon('edit')}
-              <span class="hidden sm:inline">Ubah</span>
+              <span class="hidden sm:inline">${escapeHtml(dict.common.edit)}</span>
             </button>
             <button
               type="button"
@@ -657,7 +667,7 @@ export function initVaultController(
               class="vault-key min-h-12 min-w-12 px-3 rounded-full ${isPendingDelete ? 'bg-[var(--crimson)] text-white' : 'bg-[var(--blush)] text-[var(--blush-ink)]'} inline-flex items-center gap-1.5 text-xs font-mono font-bold uppercase tracking-wider"
             >
               ${renderIcon('trash')}
-              <span>${isPendingDelete ? 'Yakin?' : 'Hapus'}</span>
+              <span>${isPendingDelete ? escapeHtml(dict.common.confirmDelete) : escapeHtml(dict.common.delete)}</span>
             </button>
           </div>
         </div>
@@ -670,6 +680,7 @@ export function initVaultController(
     clearAllPeekTimers();
     updateCategoryCounts();
 
+    const dict = getDict();
     const entries = payload?.entries ?? [];
     const filtered = entries
       .filter(matchesFilterAndSearch)
@@ -688,8 +699,8 @@ export function initVaultController(
     if (filtered.length === 0) {
       entriesListEl.innerHTML = `
         <div class="vault-card p-6 text-left space-y-1.5">
-          <p class="font-mono text-xs font-bold uppercase tracking-wider text-[var(--ink-muted)]">TIDAK ADA HASIL</p>
-          <p class="text-sm text-[var(--ink)]">Tidak ada entri yang cocok dengan filter atau kata kunci saat ini.</p>
+          <p class="font-mono text-xs font-bold uppercase tracking-wider text-[var(--ink-muted)]">${escapeHtml(dict.workspace.noResultsTitle)}</p>
+          <p class="text-sm text-[var(--ink)]">${escapeHtml(dict.workspace.noResultsDesc)}</p>
         </div>
       `;
       return;
@@ -734,14 +745,15 @@ export function initVaultController(
     entryIdInput.value = entry?.id ?? '';
     entrySourceAppInput.value = entry?.sourceApp ?? handoff?.source ?? '';
 
+    const dict = getDict();
     if (entry) {
-      entryModalTitle.textContent = 'Ubah Entri Brankas';
+      entryModalTitle.textContent = dict.entry.editTitle;
       entryTitleInput.value = entry.title;
       entryNotesInput.value = entry.notes ?? '';
       setEntryModalType(entry.type);
 
       if (entry.sourceApp) {
-        entrySourceBadge.textContent = `DARI ${entry.sourceApp}`;
+        entrySourceBadge.textContent = `via ${entry.sourceApp}`;
         entrySourceBadge.classList.remove('hidden');
       }
 
@@ -762,12 +774,12 @@ export function initVaultController(
     } else if (handoff) {
       entryModalTitle.textContent =
         handoff.entryType === 'pin_card'
-          ? 'Simpan PIN dari Walletomy'
-          : 'Karantina Catatan Rahasia';
+          ? dict.entry.walletomyTitle
+          : dict.entry.quarantineTitle;
       setEntryModalType(handoff.entryType);
       entryTitleInput.value = handoff.prefillTitle;
       entryNotesInput.value = handoff.prefillNotes ?? '';
-      entrySourceBadge.textContent = `BRIDGE: ${handoff.source}`;
+      entrySourceBadge.textContent = `via ${handoff.source}`;
       entrySourceBadge.classList.remove('hidden');
 
       if (handoff.entryType === 'pin_card') {
@@ -776,11 +788,11 @@ export function initVaultController(
         pincardPinInput.value = handoff.prefillPin ?? '';
       } else {
         secretNoteTextarea.value = handoff.prefillContent ?? '';
-        noteQuarantineText.textContent = `Teks dari ${handoff.source} siap dikarantina ke brankas AES-256.`;
+        noteQuarantineText.textContent = dict.bridge.quarantineInfo(handoff.source);
         noteQuarantineInfo.classList.remove('hidden');
       }
     } else {
-      entryModalTitle.textContent = 'Tambah Entri Baru';
+      entryModalTitle.textContent = dict.entry.addTitle;
       setEntryModalType('login');
     }
 
@@ -811,21 +823,22 @@ export function initVaultController(
     );
     if (!curtain || !countdown) return;
 
+    const dict = getDict();
     const existingTimer = peekTimers.get(peekId);
     if (existingTimer !== undefined) {
       window.clearInterval(existingTimer);
       peekTimers.delete(peekId);
       animateRedactHide(curtain);
       countdown.classList.add('hidden');
-      buttonEl.innerHTML = `${renderIcon('eye')}<span>Intip</span>`;
+      buttonEl.innerHTML = `${renderIcon('eye')}<span>${escapeHtml(dict.common.peek)}</span>`;
       return;
     }
 
     animateRedactReveal(curtain);
     let remaining = PEEK_DURATION_SECONDS;
-    countdown.textContent = `${remaining}d`;
+    countdown.textContent = `${remaining}s`;
     countdown.classList.remove('hidden');
-    buttonEl.innerHTML = `${renderIcon('eye-off')}<span>Tutup</span>`;
+    buttonEl.innerHTML = `${renderIcon('eye-off')}<span>${escapeHtml(dict.common.hide)}</span>`;
 
     const timerId = window.setInterval(() => {
       remaining -= 1;
@@ -834,9 +847,9 @@ export function initVaultController(
         peekTimers.delete(peekId);
         animateRedactHide(curtain);
         countdown.classList.add('hidden');
-        buttonEl.innerHTML = `${renderIcon('eye')}<span>Intip</span>`;
+        buttonEl.innerHTML = `${renderIcon('eye')}<span>${escapeHtml(getDict().common.peek)}</span>`;
       } else {
-        countdown.textContent = `${remaining}d`;
+        countdown.textContent = `${remaining}s`;
       }
     }, 1000);
 
@@ -861,18 +874,19 @@ export function initVaultController(
     const passphrase = masterInput.value;
     if (!passphrase) return;
 
+    const dict = getDict();
     unlockSubmitBtn.disabled = true;
     const prevLabel = unlockSubmitLabel.textContent;
-    unlockSubmitLabel.textContent = 'Memproses PBKDF2 (310k)...';
+    unlockSubmitLabel.textContent = dict.lock.submitProcessing;
 
     try {
       const existing = loadEncryptedEnvelope();
       if (!existing) {
         if (passphrase.length < 8) {
-          throw new Error('Passphrase utama minimal 8 karakter.');
+          throw new Error(dict.lock.errMinLength);
         }
         if (passphrase !== setupConfirmInput.value) {
-          throw new Error('Konfirmasi passphrase tidak cocok.');
+          throw new Error(dict.lock.errMismatch);
         }
         session = await createVaultSession(passphrase);
         payload = createEmptyVaultPayload();
@@ -903,13 +917,13 @@ export function initVaultController(
       const message =
         error instanceof VaultCryptoError || error instanceof Error
           ? error.message
-          : 'Gagal membuka brankas.';
+          : dict.lock.errGeneric;
       unlockErrorEl.textContent = message;
       unlockErrorEl.classList.remove('hidden');
       await triggerHaptic('warning');
     } finally {
       unlockSubmitBtn.disabled = false;
-      unlockSubmitLabel.textContent = prevLabel ?? 'Buka Brankas';
+      unlockSubmitLabel.textContent = prevLabel ?? dict.lock.submitUnlock;
     }
   });
 
@@ -933,18 +947,19 @@ export function initVaultController(
         }
       }
 
+      const dict = getDict();
       if (!envelope) {
-        throw new Error('Berkas cadangan tidak valid atau bukan format Vaultomy.');
+        throw new Error(dict.lock.errInvalidBackup);
       }
 
       saveEncryptedEnvelope(envelope);
       refreshLockMode();
-      lockReasonBanner.textContent = `Cadangan dimuat (${envelope.entryCount} entri). Masukkan master passphrase cadangan tersebut untuk membuka.`;
+      lockReasonBanner.textContent = dict.lock.loadedBackupBanner(envelope.entryCount);
       lockReasonBanner.classList.remove('hidden');
       await triggerHaptic('success');
     } catch (error) {
       unlockErrorEl.textContent =
-        error instanceof Error ? error.message : 'Gagal membaca berkas cadangan.';
+        error instanceof Error ? error.message : getDict().lock.errReadBackup;
       unlockErrorEl.classList.remove('hidden');
     } finally {
       lockImportInput.value = '';
@@ -952,7 +967,7 @@ export function initVaultController(
   });
 
   lockVaultBtn.addEventListener('click', () => {
-    lockVault('Brankas dikunci manual. Kunci sesi telah dihapus dari RAM.');
+    lockVault(getDict().lock.manualLockReason);
   });
 
   for (const tabBtn of filterTabBtns) {
@@ -1062,8 +1077,9 @@ export function initVaultController(
     const sourceApp = sourceAppRaw ? (sourceAppRaw as EcosystemAppId) : undefined;
     const now = new Date().toISOString();
 
+    const dict = getDict();
     if (!title) {
-      entryFormError.textContent = 'Judul entri wajib diisi.';
+      entryFormError.textContent = dict.entry.errTitleRequired;
       entryFormError.classList.remove('hidden');
       return;
     }
@@ -1079,7 +1095,7 @@ export function initVaultController(
     if (type === 'login') {
       const password = loginPasswordInput.value;
       if (!password) {
-        entryFormError.textContent = 'Password tidak boleh kosong.';
+        entryFormError.textContent = dict.entry.errPasswordRequired;
         entryFormError.classList.remove('hidden');
         return;
       }
@@ -1099,7 +1115,7 @@ export function initVaultController(
     } else if (type === 'pin_card') {
       const pin = pincardPinInput.value.trim();
       if (!/^\d{4,8}$/.test(pin)) {
-        entryFormError.textContent = 'PIN harus berupa 4 hingga 8 digit angka.';
+        entryFormError.textContent = dict.entry.errPinInvalid;
         entryFormError.classList.remove('hidden');
         return;
       }
@@ -1122,7 +1138,7 @@ export function initVaultController(
         .map((line) => line.trim())
         .filter((line) => line.length > 0);
       if (lines.length === 0) {
-        entryFormError.textContent = 'Masukkan minimal 1 kode pemulihan.';
+        entryFormError.textContent = dict.entry.errCodesRequired;
         entryFormError.classList.remove('hidden');
         return;
       }
@@ -1153,7 +1169,7 @@ export function initVaultController(
     } else {
       const content = secretNoteTextarea.value.trim();
       if (!content) {
-        entryFormError.textContent = 'Isi catatan rahasia tidak boleh kosong.';
+        entryFormError.textContent = dict.entry.errNoteRequired;
         entryFormError.classList.remove('hidden');
         return;
       }
@@ -1210,7 +1226,7 @@ export function initVaultController(
       }
     } else if (action === 'copy') {
       const value = btn.dataset.copyValue ?? '';
-      const label = btn.dataset.copyLabel ?? 'Rahasia';
+      const label = btn.dataset.copyLabel ?? getDict().toast.defaultLabel;
       await copySecretWithAutoClear(value, label);
     } else if (action === 'edit') {
       const entryId = btn.dataset.entryId;
@@ -1247,7 +1263,7 @@ export function initVaultController(
         renderEntries();
       }
     } else if (action === 'open-walletomy') {
-      lockVault('Berpindah ke Walletomy. Brankas dikunci otomatis.');
+      lockVault(getDict().lock.walletomyLockReason);
       if (hooks.onWalletomyJump) {
         hooks.onWalletomyJump();
       } else {
@@ -1272,7 +1288,7 @@ export function initVaultController(
     if (session && !session.locked) {
       event.preventDefault();
       const href = link.href;
-      lockVault('Berpindah ke aplikasi ekosistem lain. Brankas dikunci otomatis.');
+      lockVault(getDict().lock.switchLockReason);
       window.location.href = href;
     }
   });
@@ -1287,7 +1303,7 @@ export function initVaultController(
     if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'l') {
       if (session && !session.locked) {
         event.preventDefault();
-        lockVault('Brankas dikunci via pintasan keyboard.');
+        lockVault(getDict().lock.shortcutLockReason);
       }
       return;
     }
@@ -1319,7 +1335,7 @@ export function initVaultController(
   // Quarantine lock on background / appStateChange
   onAppBackground(() => {
     if (session && !session.locked) {
-      lockVault('Aplikasi dipindahkan ke latar belakang. Brankas dikunci otomatis.');
+      lockVault(getDict().lock.bgLockReason);
     }
   });
 
@@ -1332,8 +1348,34 @@ export function initVaultController(
     }
   });
 
+  const guide = initInteractiveGuide();
+  openGuideLockBtn?.addEventListener('click', () => guide.openGuide(0));
+  openGuideWorkspaceBtn?.addEventListener('click', () => {
+    resetAutoLock();
+    guide.openGuide(0);
+  });
+  startGuideBtn?.addEventListener('click', () => {
+    resetAutoLock();
+    guide.openGuide(0);
+  });
+
+  const handleLangToggle = () => {
+    toggleLang();
+    void triggerHaptic('light');
+  };
+  langToggleLockBtn?.addEventListener('click', handleLangToggle);
+  langToggleWorkspaceBtn?.addEventListener('click', handleLangToggle);
+
+  onLangChange(() => {
+    refreshLockMode();
+    if (session && !session.locked) {
+      renderEntries();
+    }
+  });
+
   const initialTheme = document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light';
   void initNativeStatusBar(initialTheme);
+  applyStaticTranslations();
   refreshLockMode();
 
   return {

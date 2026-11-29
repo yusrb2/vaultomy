@@ -1,0 +1,103 @@
+---
+import { X, ArrowLeft, ArrowRight, Eye } from "lucide-astro";
+---
+
+<div
+  id="interactive-guide-overlay"
+  class="hidden fixed inset-0 z-[95]"
+  role="dialog"
+  aria-modal="true"
+  aria-labelledby="guide-step-title"
+>
+  <div id="guide-backdrop-fallback" class="fixed inset-0 bg-[var(--ink)]/55"></div>
+  <div id="guide-spotlight-box" class="hidden guide-spotlight-ring"></div>
+
+  <div class="fixed inset-x-0 bottom-0 sm:bottom-6 z-[96] p-3.5 sm:p-4 pointer-events-none flex justify-center">
+    <div
+      id="guide-card"
+      class="pointer-events-auto w-full max-w-md bg-[var(--surface)] border-[1.5px] border-[var(--border)] rounded-[20px] p-4 sm:p-5 space-y-3.5 mb-[env(safe-area-inset-bottom)]"
+    >
+      <div class="flex items-center justify-between gap-3">
+        <div class="flex items-center gap-2">
+          <span
+            id="guide-step-counter"
+            class="vault-pill text-[10px] border border-[var(--border)] bg-[var(--accent-soft)] text-[var(--accent-ink)]"
+          >
+            1 / 4
+          </span>
+          <span
+            data-i18n="guide.headerLabel"
+            class="font-mono text-[10px] font-bold uppercase tracking-wider text-[var(--ink-muted)]"
+          >
+            PANDUAN SINGKAT
+          </span>
+        </div>
+
+        <button
+          type="button"
+          id="guide-close-btn"
+          aria-label="Tutup panduan"
+          class="vault-key min-h-12 min-w-12 rounded-full bg-[var(--surface-soft)] text-[var(--ink)] inline-flex items-center justify-center shrink-0"
+        >
+          <X class="w-4 h-4" strokeWidth={2.25} />
+        </button>
+      </div>
+
+      <div class="space-y-1.5">
+        <h3 id="guide-step-title" class="font-display text-lg font-bold text-[var(--ink)]"></h3>
+        <p id="guide-step-body" class="text-xs sm:text-sm text-[var(--ink-muted)] leading-relaxed"></p>
+      </div>
+
+      <!-- Interactive Mini Redacted Strip Demo on Step 3 -->
+      <div id="guide-demo-strip-wrap" class="hidden vault-well p-3 flex items-center justify-between gap-2">
+        <div class="min-w-0 flex-1">
+          <span data-i18n="guide.demoLabel" class="block font-mono text-[10px] uppercase tracking-wider text-[var(--ink-muted)]">
+            CONTOH BLOK SENSOR
+          </span>
+          <div class="redacted-strip mt-1">
+            <span id="guide-demo-curtain" class="redacted-curtain" aria-hidden="false"></span>
+            <span data-i18n="guide.demoValue" class="redacted-value text-xs text-[var(--ink)]">kunci-rahasia-contoh</span>
+          </div>
+        </div>
+        <button
+          type="button"
+          id="guide-demo-peek-btn"
+          class="vault-key min-h-12 min-w-12 px-3 rounded-xl bg-[var(--surface)] text-[var(--ink)] font-mono text-xs font-bold uppercase tracking-wider inline-flex items-center gap-1.5 shrink-0"
+        >
+          <Eye class="w-4 h-4" />
+          <span id="guide-demo-peek-label" data-i18n="common.peek">Intip</span>
+        </button>
+      </div>
+
+      <div class="pt-2 border-t border-[var(--border-soft)] flex items-center justify-between gap-2">
+        <button
+          type="button"
+          id="guide-skip-btn"
+          data-i18n="common.skip"
+          class="vault-key min-h-12 px-4 rounded-full bg-[var(--surface-soft)] text-[var(--ink)] font-mono text-xs font-bold uppercase tracking-wider"
+        >
+          Lewati
+        </button>
+
+        <div class="flex items-center gap-2">
+          <button
+            type="button"
+            id="guide-prev-btn"
+            class="vault-key min-h-12 min-w-12 px-3.5 rounded-full bg-[var(--surface)] text-[var(--ink)] font-mono text-xs font-bold uppercase tracking-wider inline-flex items-center gap-1.5"
+          >
+            <ArrowLeft class="w-3.5 h-3.5" />
+            <span data-i18n="common.back">Kembali</span>
+          </button>
+          <button
+            type="button"
+            id="guide-next-btn"
+            class="vault-key min-h-12 px-5 rounded-full bg-[var(--accent)] text-white font-display font-bold text-sm inline-flex items-center gap-1.5"
+          >
+            <span id="guide-next-label">Lanjut</span>
+            <ArrowRight class="w-4 h-4" />
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>

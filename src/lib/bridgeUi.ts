@@ -20,6 +20,7 @@ import {
 import { shareOrDownloadBackup, triggerHaptic } from './platform';
 import { loadEncryptedEnvelope, readPublicMeta, saveEncryptedEnvelope } from './storage';
 import { animateBottomSheetIn } from './animations';
+import { getDict, onLangChange } from './i18n';
 import {
   initVaultController,
   type VaultControllerHandle,
@@ -129,9 +130,21 @@ export function initVaultWithBridge(): void {
       entropy = calculateEntropy('passphrase', { mode: 'passphrase', options });
     }
 
+    const dict = getDict();
+    const crackLabel =
+      entropy.bits < 28
+        ? dict.gen.crack.sec
+        : entropy.bits < 45
+          ? dict.gen.crack.minHour
+          : entropy.bits < 64
+            ? dict.gen.crack.weekYear
+            : entropy.bits < 85
+              ? dict.gen.crack.century
+              : dict.gen.crack.cosmic;
+
     genOutputEl.textContent = output;
-    genEntropyLabel.textContent = `${entropy.label} · ${entropy.bits} bit`;
-    genCrackEstimate.textContent = entropy.crackEstimate;
+    genEntropyLabel.textContent = `${dict.gen.ratings[entropy.rating]} · ${entropy.bits} bit`;
+    genCrackEstimate.textContent = crackLabel;
 
     const pct = Math.min(100, Math.max(12, Math.round((entropy.bits / 128) * 100)));
     genEntropyBar.style.width = `${pct}%`;
@@ -294,7 +307,13 @@ export function initVaultWithBridge(): void {
   genCopyBtn.addEventListener('click', async () => {
     const value = genOutputEl.textContent ?? '';
     if (!value) return;
-    await controller?.copySecretWithAutoClear(value, 'Hasil generator');
+    await controller?.copySecretWithAutoClear(value, getDict().gen.copyLabel);
+  });
+
+  onLangChange(() => {
+    if (!genModal.classList.contains('hidden')) {
+      refreshGeneratorOutput();
+    }
   });
 
   genApplyBtn.addEventListener('click', () => {
