@@ -1,0 +1,156 @@
+---
+import { Lock, Eye, ArrowRight, Upload, LayoutGrid, ShieldAlert } from "lucide-astro";
+---
+
+<section
+  id="lock-screen"
+  class="flex-1 flex flex-col justify-between max-w-4xl w-full mx-auto px-4 sm:px-8 py-6 sm:py-10"
+>
+  <header class="flex items-center justify-between gap-4 pb-4 hairline-b">
+    <div class="flex items-center gap-3">
+      <span class="inline-flex items-center justify-center w-9 h-9 bg-ink text-paper">
+        <Lock class="w-4 h-4" />
+      </span>
+      <div>
+        <p class="font-mono text-xs uppercase tracking-widest text-muted">YUSRB2 // SEC-MODULE</p>
+        <h1 class="text-lg font-bold tracking-tight leading-none mt-0.5">VAULTOMY</h1>
+      </div>
+    </div>
+
+    <div class="flex items-center gap-2">
+      <span
+        id="lock-status-pill"
+        class="px-2.5 py-1 border border-riso-red text-riso-red font-mono text-xs font-semibold uppercase tracking-wider"
+      >
+        TERKUNCI
+      </span>
+    </div>
+  </header>
+
+  <div class="my-auto py-8 sm:py-12 grid grid-cols-1 md:grid-cols-12 gap-8 items-start">
+    <div class="md:col-span-5 space-y-4">
+      <p class="font-mono text-xs uppercase tracking-widest text-muted">
+        AES-GCM-256 · PBKDF2-310K
+      </p>
+      <h2 id="lock-headline" class="text-3xl sm:text-4xl font-bold tracking-tight leading-[1.08]">
+        Buka brankas lokal.
+      </h2>
+      <p id="lock-subcopy" class="text-sm text-muted leading-relaxed">
+        Kunci enkripsi hidup hanya di RAM sesi aktif. Tanpa server cloud, tanpa akun, dan tanpa email "kami menghargai privasi Anda" setelah kebocoran data.
+      </p>
+
+      <div
+        id="lock-reason-banner"
+        class="hidden p-3 border border-riso-red bg-surface text-xs font-mono text-riso-red"
+        role="status"
+      ></div>
+    </div>
+
+    <div class="md:col-span-7 hairline-border bg-surface p-5 sm:p-7">
+      <div
+        id="lock-bridge-banner"
+        class="hidden mb-5 p-3 border border-ink bg-paper flex items-start gap-3"
+        role="status"
+      >
+        <ShieldAlert class="w-4 h-4 text-riso-red shrink-0 mt-0.5" />
+        <div class="text-xs leading-relaxed">
+          <p class="font-mono font-semibold uppercase tracking-wider text-ink" id="lock-bridge-title">
+            KIRIMAN JEMBATAN MENUNGGU
+          </p>
+          <p class="text-muted mt-0.5" id="lock-bridge-desc"></p>
+        </div>
+      </div>
+
+      <form id="unlock-form" class="space-y-4" autocomplete="off">
+        <div>
+          <label
+            for="master-passphrase"
+            class="block font-mono text-xs uppercase tracking-wider text-ink mb-2"
+          >
+            Master Passphrase
+          </label>
+          <div class="flex items-stretch hairline-border bg-paper">
+            <input
+              id="master-passphrase"
+              name="passphrase"
+              type="password"
+              required
+              minlength="1"
+              autocomplete="current-password"
+              placeholder="Masukkan passphrase utama..."
+              class="flex-1 min-h-12 px-3.5 bg-transparent font-mono text-sm text-ink placeholder:text-muted/60 focus:outline-none"
+            />
+            <button
+              type="button"
+              id="toggle-master-visibility"
+              aria-label="Tampilkan atau sembunyikan passphrase"
+              class="min-h-12 min-w-12 px-3 inline-flex items-center justify-center border-l border-ink text-ink hover:bg-surface cursor-pointer"
+            >
+              <Eye class="w-4 h-4" />
+            </button>
+          </div>
+        </div>
+
+        <div id="setup-confirm-wrap" class="hidden">
+          <label
+            for="master-passphrase-confirm"
+            class="block font-mono text-xs uppercase tracking-wider text-ink mb-2"
+          >
+            Konfirmasi Passphrase Baru
+          </label>
+          <input
+            id="master-passphrase-confirm"
+            name="passphraseConfirm"
+            type="password"
+            autocomplete="new-password"
+            placeholder="Ulangi passphrase untuk inisialisasi brankas..."
+            class="w-full min-h-12 px-3.5 hairline-border bg-paper font-mono text-sm text-ink placeholder:text-muted/60"
+          />
+          <p class="mt-2 text-xs text-muted">
+            Tidak ada tombol "Lupa Sandi". Bila passphrase hilang, ciphertext AES-256 tidak dapat dipulihkan.
+          </p>
+        </div>
+
+        <p id="unlock-error" class="hidden text-xs font-mono text-riso-red" role="alert"></p>
+
+        <button
+          id="unlock-submit-btn"
+          type="submit"
+          class="w-full min-h-12 px-5 bg-ink text-paper font-semibold text-sm uppercase tracking-wider inline-flex items-center justify-between hover:bg-ink/90 cursor-pointer disabled:opacity-50"
+        >
+          <span id="unlock-submit-label">Buka Brankas</span>
+          <ArrowRight class="w-4 h-4" />
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <footer class="pt-4 hairline-t flex flex-wrap items-center justify-between gap-3">
+    <div class="flex flex-wrap items-center gap-2">
+      <button
+        type="button"
+        id="lock-import-backup-btn"
+        class="min-h-12 px-4 hairline-border bg-paper hover:bg-surface text-xs font-mono uppercase tracking-wider inline-flex items-center gap-2 cursor-pointer"
+      >
+        <Upload class="w-4 h-4" />
+        <span>Impor Cadangan .vaultomy</span>
+      </button>
+      <input
+        id="lock-import-file-input"
+        type="file"
+        accept=".vaultomy,.json,application/json"
+        class="hidden"
+      />
+    </div>
+
+    <a
+      href="https://yusrb2-os.pages.dev/?from=vaultomy"
+      data-ecosystem-link
+      data-app-id="yusrb2-os"
+      class="min-h-12 px-4 hairline-border bg-paper hover:bg-surface text-xs font-mono uppercase tracking-wider inline-flex items-center gap-2"
+    >
+      <LayoutGrid class="w-4 h-4" />
+      <span>yusrb2-os</span>
+    </a>
+  </footer>
+</section>

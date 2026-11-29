@@ -1,26 +1,99 @@
 ---
-import "@fontsource/onest/400.css";
-import "@fontsource/onest/500.css";
-import "@fontsource/onest/600.css";
-import "@fontsource/onest/700.css";
-import "@fontsource/jetbrains-mono/400.css";
-import "@fontsource/jetbrains-mono/600.css";
-import "../styles/global.css";
+import Layout from "../layouts/Layout.astro";
+import LockScreen from "../components/LockScreen.astro";
+import VaultHeader from "../components/VaultHeader.astro";
+import EcosystemDock from "../components/EcosystemDock.astro";
+import { Plus, Search } from "lucide-astro";
 ---
 
-<!doctype html>
-<html lang="id">
-  <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-    <meta name="theme-color" content="#F7F5F0" />
-    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-    <title>Vaultomy — Brankas Lokal AES-256</title>
-  </head>
-  <body class="bg-paper text-ink font-sans antialiased">
-    <main class="max-w-5xl mx-auto p-6">
-      <h1 class="text-2xl font-bold tracking-tight">VAULTOMY</h1>
-      <p class="mt-2 font-mono text-sm text-muted">Tahap 0 scaffold ready.</p>
+<Layout>
+  <LockScreen />
+
+  <section id="vault-workspace" class="hidden flex-1 flex flex-col">
+    <VaultHeader />
+
+    <main class="flex-1 max-w-5xl w-full mx-auto px-4 sm:px-6 py-6 space-y-6">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
+        <div class="lg:col-span-8 flex flex-wrap gap-1.5" role="tablist" aria-label="Filter Kategori">
+          <button
+            type="button"
+            data-filter-tab="all"
+            class="filter-tab min-h-12 px-4 hairline-border bg-ink text-paper text-xs font-mono uppercase tracking-wider cursor-pointer"
+          >
+            Semua (<span data-count="all">0</span>)
+          </button>
+          <button
+            type="button"
+            data-filter-tab="login"
+            class="filter-tab min-h-12 px-4 hairline-border bg-paper text-ink hover:bg-surface text-xs font-mono uppercase tracking-wider cursor-pointer"
+          >
+            Login (<span data-count="login">0</span>)
+          </button>
+          <button
+            type="button"
+            data-filter-tab="pin_card"
+            class="filter-tab min-h-12 px-4 hairline-border bg-paper text-ink hover:bg-surface text-xs font-mono uppercase tracking-wider cursor-pointer"
+          >
+            PIN &amp; Kartu (<span data-count="pin_card">0</span>)
+          </button>
+          <button
+            type="button"
+            data-filter-tab="recovery_note"
+            class="filter-tab min-h-12 px-4 hairline-border bg-paper text-ink hover:bg-surface text-xs font-mono uppercase tracking-wider cursor-pointer"
+          >
+            Recovery / Catatan (<span data-count="recovery_note">0</span>)
+          </button>
+        </div>
+
+        <div class="lg:col-span-4 flex items-stretch gap-2">
+          <div class="flex-1 flex items-center hairline-border bg-paper px-3">
+            <Search class="w-4 h-4 text-muted shrink-0" />
+            <input
+              id="vault-search-input"
+              type="search"
+              placeholder="Cari entri (/)..."
+              class="w-full min-h-12 px-2.5 bg-transparent font-mono text-sm text-ink placeholder:text-muted/70 focus:outline-none"
+            />
+          </div>
+          <button
+            type="button"
+            id="add-entry-btn"
+            class="min-h-12 min-w-12 px-4 bg-ink text-paper hover:bg-ink/90 font-semibold text-xs font-mono uppercase tracking-wider inline-flex items-center gap-2 shrink-0 cursor-pointer"
+          >
+            <Plus class="w-4 h-4" />
+            <span>Tambah Entri</span>
+          </button>
+        </div>
+      </div>
+
+      <div id="vault-empty-state" class="hidden hairline-border bg-surface p-8 sm:p-10 text-left">
+        <p class="font-mono text-xs uppercase tracking-widest text-muted">BRANKAS BERSIH</p>
+        <h2 class="text-xl font-bold tracking-tight mt-2">Belum ada rahasia tersimpan.</h2>
+        <p class="text-sm text-muted mt-1 max-w-xl">
+          Tambahkan kredensial login, PIN kartu untuk Walletomy, kode pemulihan 2FA, atau catatan rahasia. Semua dienkripsi lokal dengan IV acak baru setiap kali disimpan.
+        </p>
+      </div>
+
+      <div id="vault-entries-list" class="divide-y divide-ink hairline-border bg-paper"></div>
     </main>
-  </body>
-</html>
+  </section>
+
+  <EcosystemDock />
+
+  <div
+    id="clipboard-toast"
+    class="hidden fixed bottom-4 right-4 left-4 sm:left-auto sm:w-96 z-50 hairline-border bg-ink text-paper p-3.5"
+    role="status"
+    aria-live="polite"
+  >
+    <div class="flex items-center justify-between gap-3">
+      <span id="clipboard-toast-text" class="font-mono text-xs">
+        Tersalin · Clipboard dibersihkan dalam 20d
+      </span>
+      <span class="w-2 h-2 bg-riso-green shrink-0"></span>
+    </div>
+    <div class="mt-2 h-1 w-full bg-paper/20 overflow-hidden">
+      <div id="clipboard-toast-bar" class="h-full bg-riso-green w-full"></div>
+    </div>
+  </div>
+</Layout>
