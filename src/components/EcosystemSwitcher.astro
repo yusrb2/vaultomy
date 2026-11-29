@@ -43,58 +43,62 @@ const modules = [
 
 <div
   id="ecosystem-drawer"
-  class="hidden fixed inset-0 z-50 flex justify-end bg-ink/40"
+  class="hidden fixed inset-0 z-50 flex flex-col justify-end sm:items-center sm:justify-center bg-ink/45 p-0 sm:p-4"
   role="dialog"
   aria-modal="true"
   aria-labelledby="ecosystem-drawer-title"
 >
-  <div id="ecosystem-drawer-backdrop" class="flex-1"></div>
+  <div id="ecosystem-drawer-backdrop" class="flex-1 sm:hidden"></div>
 
   <aside
     id="ecosystem-drawer-panel"
-    class="w-full max-w-md bg-paper border-l border-ink flex flex-col h-full overflow-y-auto"
+    class="w-full max-w-lg bg-paper bottom-sheet-panel rounded-t-2xl sm:rounded-xl max-h-[88dvh] flex flex-col overflow-hidden"
   >
-    <div class="p-4 sm:p-5 hairline-b flex items-center justify-between">
+    <div class="w-10 h-1 bg-ink/25 rounded-full mx-auto mt-2.5 sm:hidden" aria-hidden="true"></div>
+
+    <div class="p-4 sm:p-5 hairline-b flex items-center justify-between gap-3">
       <div>
-        <p class="font-mono text-[11px] uppercase tracking-widest text-muted">
-          YUSR-B2 BRIDGE V1
-        </p>
-        <h2 id="ecosystem-drawer-title" class="text-lg font-bold tracking-tight mt-0.5">
-          Ecosystem Quick-Switcher
+        <div class="flex items-center gap-2">
+          <span class="px-2 py-0.5 rounded-md border border-mustard bg-surface font-mono text-[10px] font-semibold uppercase tracking-wider text-mustard">
+            yusrb2-bridge-v1
+          </span>
+        </div>
+        <h2 id="ecosystem-drawer-title" class="text-lg font-bold tracking-tight mt-1">
+          Pindah Aplikasi Ekosistem
         </h2>
       </div>
 
       <button
         type="button"
         id="close-ecosystem-btn"
-        aria-label="Tutup laci ekosistem"
-        class="min-h-12 min-w-12 inline-flex items-center justify-center hairline-border bg-paper hover:bg-surface cursor-pointer"
+        aria-label="Tutup switcher ekosistem"
+        class="min-h-12 min-w-12 inline-flex items-center justify-center soft-border rounded-lg bg-surface hover:bg-paper cursor-pointer"
       >
         <X class="w-4 h-4" />
       </button>
     </div>
 
-    <div class="p-4 border-b border-riso-red bg-surface flex items-start gap-2.5 text-xs text-riso-red font-mono">
+    <div class="mx-4 mt-4 p-3 rounded-xl border border-riso-red bg-surface flex items-start gap-2.5 text-xs text-riso-red font-mono">
       <ShieldAlert class="w-4 h-4 shrink-0 mt-0.5" />
       <p>
         Berpindah ke aplikasi lain otomatis mengunci brankas Vaultomy dan menghapus kunci RAM seketika.
       </p>
     </div>
 
-    <nav class="divide-y divide-ink flex-1" aria-label="Modul Ekosistem yusrb2">
+    <nav class="p-4 space-y-2 overflow-y-auto flex-1" aria-label="Modul Ekosistem yusrb2">
       {
         modules.map((mod) => (
           <a
             href={mod.url}
             data-ecosystem-link
             data-app-id={mod.id}
-            class="flex items-center justify-between gap-4 px-5 py-4 min-h-16 hover:bg-surface transition-colors"
+            class="flex items-center justify-between gap-3 px-4 py-3 min-h-14 soft-border rounded-xl bg-paper hover:bg-surface transition-colors"
           >
             <div>
               <p class="font-semibold text-sm text-ink">{mod.name}</p>
               <p class="font-mono text-xs text-muted mt-0.5">{mod.role}</p>
             </div>
-            <span class="min-h-12 min-w-12 inline-flex items-center justify-center hairline-border bg-paper">
+            <span class="min-h-12 min-w-12 inline-flex items-center justify-center rounded-lg soft-border bg-surface text-cobalt">
               <ArrowUpRight class="w-4 h-4" />
             </span>
           </a>
@@ -102,8 +106,8 @@ const modules = [
       }
     </nav>
 
-    <div class="p-4 hairline-t font-mono text-[11px] text-muted">
-      Metadata publik (<span class="text-ink">yusrb2_vaultomy_meta</span>) hanya melaporkan jumlah entri, waktu cadangan terakhir, dan status kunci. Zero plaintext leak.
+    <div class="px-4 py-3 hairline-t bg-surface font-mono text-[11px] text-muted">
+      Metadata publik (<span class="text-ink font-semibold">yusrb2_vaultomy_meta</span>) hanya melaporkan jumlah entri, waktu cadangan terakhir, dan status kunci.
     </div>
   </aside>
 </div>

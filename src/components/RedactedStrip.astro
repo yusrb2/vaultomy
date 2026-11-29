@@ -9,10 +9,10 @@ interface Props {
 const { label, value = "••••••••••••" } = Astro.props;
 ---
 
-<div class="flex flex-wrap items-center justify-between gap-2 py-2 border-t border-ink/20">
+<div class="flex flex-wrap items-center justify-between gap-2 py-2.5 border-t border-border-soft">
   <div class="min-w-0 flex-1">
     <span class="block font-mono text-[11px] uppercase tracking-wider text-muted">{label}</span>
-    <div class="redacted-block mt-1">
+    <div class="redacted-strip mt-1">
       <span class="redacted-curtain" aria-hidden="false"></span>
       <span class="redacted-value text-sm">{value}</span>
     </div>
@@ -20,14 +20,14 @@ const { label, value = "••••••••••••" } = Astro.props;
   <div class="flex items-center gap-1.5">
     <button
       type="button"
-      class="min-h-12 min-w-12 px-3 hairline-border bg-paper hover:bg-surface inline-flex items-center gap-1.5 text-xs font-mono uppercase tracking-wider cursor-pointer"
+      class="min-h-12 min-w-12 px-3 soft-border rounded-lg bg-surface hover:bg-paper inline-flex items-center gap-1.5 text-xs font-mono uppercase tracking-wider cursor-pointer"
     >
       <Eye class="w-4 h-4" />
       <span>Intip</span>
     </button>
     <button
       type="button"
-      class="min-h-12 min-w-12 px-3 hairline-border bg-paper hover:bg-surface inline-flex items-center gap-1.5 text-xs font-mono uppercase tracking-wider cursor-pointer"
+      class="min-h-12 min-w-12 px-3 soft-border rounded-lg bg-paper hover:bg-surface inline-flex items-center gap-1.5 text-xs font-mono uppercase tracking-wider cursor-pointer"
     >
       <Copy class="w-4 h-4" />
       <span>Salin</span>

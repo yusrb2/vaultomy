@@ -2,7 +2,7 @@
 import Layout from "../layouts/Layout.astro";
 import LockScreen from "../components/LockScreen.astro";
 import VaultHeader from "../components/VaultHeader.astro";
-import EcosystemDock from "../components/EcosystemDock.astro";
+import EcosystemSwitcher from "../components/EcosystemSwitcher.astro";
 import EntryModal from "../components/EntryModal.astro";
 import GeneratorModal from "../components/GeneratorModal.astro";
 import BackupBridgeModal from "../components/BackupBridgeModal.astro";
@@ -15,41 +15,41 @@ import { Plus, Search } from "lucide-astro";
   <section id="vault-workspace" class="hidden flex-1 flex flex-col">
     <VaultHeader />
 
-    <main class="flex-1 max-w-5xl w-full mx-auto px-4 sm:px-6 py-6 space-y-6">
-      <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
+    <main class="flex-1 max-w-5xl w-full mx-auto px-4 sm:px-6 pt-5 pb-28 space-y-5">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-3 items-stretch">
         <div class="lg:col-span-8 flex flex-wrap gap-1.5" role="tablist" aria-label="Filter Kategori">
           <button
             type="button"
             data-filter-tab="all"
-            class="filter-tab min-h-12 px-4 hairline-border bg-ink text-paper text-xs font-mono uppercase tracking-wider cursor-pointer"
+            class="filter-tab min-h-12 px-4 rounded-xl soft-border bg-cobalt text-paper text-xs font-mono uppercase tracking-wider cursor-pointer"
           >
             Semua (<span data-count="all">0</span>)
           </button>
           <button
             type="button"
             data-filter-tab="login"
-            class="filter-tab min-h-12 px-4 hairline-border bg-paper text-ink hover:bg-surface text-xs font-mono uppercase tracking-wider cursor-pointer"
+            class="filter-tab min-h-12 px-4 rounded-xl soft-border bg-paper text-ink hover:bg-surface text-xs font-mono uppercase tracking-wider cursor-pointer"
           >
             Login (<span data-count="login">0</span>)
           </button>
           <button
             type="button"
             data-filter-tab="pin_card"
-            class="filter-tab min-h-12 px-4 hairline-border bg-paper text-ink hover:bg-surface text-xs font-mono uppercase tracking-wider cursor-pointer"
+            class="filter-tab min-h-12 px-4 rounded-xl soft-border bg-paper text-ink hover:bg-surface text-xs font-mono uppercase tracking-wider cursor-pointer"
           >
             PIN &amp; Kartu (<span data-count="pin_card">0</span>)
           </button>
           <button
             type="button"
             data-filter-tab="recovery_note"
-            class="filter-tab min-h-12 px-4 hairline-border bg-paper text-ink hover:bg-surface text-xs font-mono uppercase tracking-wider cursor-pointer"
+            class="filter-tab min-h-12 px-4 rounded-xl soft-border bg-paper text-ink hover:bg-surface text-xs font-mono uppercase tracking-wider cursor-pointer"
           >
             Recovery / Catatan (<span data-count="recovery_note">0</span>)
           </button>
         </div>
 
         <div class="lg:col-span-4 flex items-stretch gap-2">
-          <div class="flex-1 flex items-center hairline-border bg-paper px-3">
+          <div class="flex-1 flex items-center soft-border rounded-xl bg-surface px-3">
             <Search class="w-4 h-4 text-muted shrink-0" />
             <input
               id="vault-search-input"
@@ -61,44 +61,61 @@ import { Plus, Search } from "lucide-astro";
           <button
             type="button"
             id="add-entry-btn"
-            class="min-h-12 min-w-12 px-4 bg-ink text-paper hover:bg-ink/90 font-semibold text-xs font-mono uppercase tracking-wider inline-flex items-center gap-2 shrink-0 cursor-pointer"
+            class="hidden sm:inline-flex min-h-12 min-w-12 px-4 rounded-xl bg-cobalt text-paper archive-border hover:bg-cobalt/90 font-semibold text-xs font-mono uppercase tracking-wider items-center gap-2 shrink-0 cursor-pointer"
           >
             <Plus class="w-4 h-4" />
-            <span>Tambah Entri</span>
+            <span>Simpan Rahasia</span>
           </button>
         </div>
       </div>
 
-      <div id="vault-empty-state" class="hidden hairline-border bg-surface p-8 sm:p-10 text-left">
-        <p class="font-mono text-xs uppercase tracking-widest text-muted">BRANKAS BERSIH</p>
-        <h2 class="text-xl font-bold tracking-tight mt-2">Belum ada rahasia tersimpan.</h2>
-        <p class="text-sm text-muted mt-1 max-w-xl">
-          Tambahkan kredensial login, PIN kartu untuk Walletomy, kode pemulihan 2FA, atau catatan rahasia. Semua dienkripsi lokal dengan IV acak baru setiap kali disimpan.
+      <div id="vault-empty-state" class="hidden archive-border rounded-xl bg-surface p-7 sm:p-10 text-left">
+        <p class="font-mono text-xs uppercase tracking-widest text-cobalt font-semibold">ARSIP KOSONG</p>
+        <h2 class="text-xl font-bold tracking-tight mt-2">
+          Belum ada rahasia di sini. Aman, tidak ada yang bisa bocor kalau memang kosong.
+        </h2>
+        <p class="text-sm text-muted mt-1.5 max-w-xl">
+          Ketuk tombol <strong class="text-ink">+ Simpan Rahasia</strong> untuk menyimpan login, PIN kartu Walletomy, kode pemulihan 2FA, atau catatan rahasia.
         </p>
       </div>
 
-      <div id="vault-entries-list" class="divide-y divide-ink hairline-border bg-paper"></div>
+      <div id="vault-entries-list" class="space-y-3"></div>
+
+      <footer class="pt-4 hairline-t font-mono text-[11px] text-muted">
+        Disimpan lokal di perangkat ini. Cloud tidak diundang.
+      </footer>
     </main>
+
+    <!-- Thumb-friendly Floating Action Button -->
+    <button
+      type="button"
+      id="fab-add-entry-btn"
+      class="fab-safe fixed right-4 sm:right-6 z-40 min-h-14 min-w-14 px-5 rounded-xl bg-cobalt text-paper archive-border hover:bg-cobalt/90 font-semibold text-sm inline-flex items-center gap-2 cursor-pointer"
+      aria-label="Simpan Rahasia Baru"
+    >
+      <Plus class="w-5 h-5" />
+      <span>Simpan Rahasia</span>
+    </button>
   </section>
 
-  <EcosystemDock />
+  <EcosystemSwitcher />
   <EntryModal />
   <GeneratorModal />
   <BackupBridgeModal />
 
   <div
     id="clipboard-toast"
-    class="hidden fixed bottom-4 right-4 left-4 sm:left-auto sm:w-96 z-50 hairline-border bg-ink text-paper p-3.5"
+    class="hidden fixed bottom-20 sm:bottom-5 right-4 left-4 sm:left-auto sm:w-96 z-50 archive-border rounded-xl bg-ink text-paper p-3.5"
     role="status"
     aria-live="polite"
   >
     <div class="flex items-center justify-between gap-3">
       <span id="clipboard-toast-text" class="font-mono text-xs">
-        Tersalin · Clipboard dibersihkan dalam 20d
+        Tersalin! Jejak clipboard otomatis dihapus dalam 20d.
       </span>
-      <span class="w-2 h-2 bg-riso-green shrink-0"></span>
+      <span class="w-2.5 h-2.5 rounded-full bg-riso-green shrink-0"></span>
     </div>
-    <div class="mt-2 h-1 w-full bg-paper/20 overflow-hidden">
+    <div class="mt-2 h-1.5 w-full rounded-full bg-paper/20 overflow-hidden">
       <div id="clipboard-toast-bar" class="h-full bg-riso-green w-full"></div>
     </div>
   </div>

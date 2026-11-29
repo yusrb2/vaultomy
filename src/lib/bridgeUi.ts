@@ -19,7 +19,7 @@ import {
 } from './generator';
 import { shareOrDownloadBackup, triggerHaptic } from './platform';
 import { loadEncryptedEnvelope, readPublicMeta, saveEncryptedEnvelope } from './storage';
-import { animateModalIn } from './animations';
+import { animateBottomSheetIn } from './animations';
 import {
   initVaultController,
   type VaultControllerHandle,
@@ -137,17 +137,22 @@ export function initVaultWithBridge(): void {
     genEntropyBar.style.width = `${pct}%`;
 
     const isWeak = entropy.rating === 'lemah';
+    const isMedium = entropy.rating === 'cukup';
+    const isStrong = !isWeak && !isMedium;
+
     genEntropyLabel.classList.toggle('text-riso-red', isWeak);
-    genEntropyLabel.classList.toggle('text-riso-green', !isWeak);
+    genEntropyLabel.classList.toggle('text-mustard', isMedium);
+    genEntropyLabel.classList.toggle('text-riso-green', isStrong);
     genEntropyBar.classList.toggle('bg-riso-red', isWeak);
-    genEntropyBar.classList.toggle('bg-riso-green', !isWeak);
+    genEntropyBar.classList.toggle('bg-mustard', isMedium);
+    genEntropyBar.classList.toggle('bg-riso-green', isStrong);
   }
 
   function setGeneratorMode(mode: GeneratorMode): void {
     genMode = mode;
     for (const btn of genModeBtns) {
       const active = btn.dataset.genMode === mode;
-      btn.classList.toggle('bg-ink', active);
+      btn.classList.toggle('bg-cobalt', active);
       btn.classList.toggle('text-paper', active);
       btn.classList.toggle('bg-paper', !active);
       btn.classList.toggle('text-ink', !active);
@@ -167,7 +172,7 @@ export function initVaultWithBridge(): void {
     genApplyBtn.classList.toggle('hidden', targetInput === null);
     setGeneratorMode(mode);
     genModal.classList.remove('hidden');
-    animateModalIn(genPanel);
+    animateBottomSheetIn(genPanel);
   }
 
   function closeGeneratorModal(): void {
@@ -183,7 +188,7 @@ export function initVaultWithBridge(): void {
     backupFeedback.classList.add('hidden');
     refreshMetaPreview();
     backupModal.classList.remove('hidden');
-    animateModalIn(backupPanel);
+    animateBottomSheetIn(backupPanel);
   }
 
   function closeBackupModal(): void {
@@ -252,7 +257,7 @@ export function initVaultWithBridge(): void {
       genPinLength = len;
       for (const b of genPinLenBtns) {
         const selected = Number(b.dataset.pinLen) === len;
-        b.classList.toggle('bg-ink', selected);
+        b.classList.toggle('bg-cobalt', selected);
         b.classList.toggle('text-paper', selected);
         b.classList.toggle('bg-paper', !selected);
       }

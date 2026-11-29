@@ -68,3 +68,12 @@ export function animateModalIn(panelEl: HTMLElement): void {
     { opacity: 1, y: 0, duration: 0.22, ease: 'power3.out', clearProps: 'transform,opacity' }
   );
 }
+
+export function animateBottomSheetIn(panelEl: HTMLElement): void {
+  gsap.killTweensOf(panelEl);
+  gsap.fromTo(
+    panelEl,
+    { opacity: 0, y: 44 },
+    { opacity: 1, y: 0, duration: 0.24, ease: 'power3.out', clearProps: 'transform,opacity' }
+  );
+}

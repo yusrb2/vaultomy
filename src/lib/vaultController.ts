@@ -36,8 +36,8 @@ import {
   writePublicMeta,
 } from './storage';
 import {
+  animateBottomSheetIn,
   animateLockTransition,
-  animateModalIn,
   animateRedactHide,
   animateRedactReveal,
   animateUnlockTransition,
@@ -137,7 +137,8 @@ export function initVaultController(
   const autolockTimerEl = document.getElementById('autolock-timer') as HTMLElement;
   const lockVaultBtn = document.getElementById('lock-vault-btn') as HTMLButtonElement;
   const searchInput = document.getElementById('vault-search-input') as HTMLInputElement;
-  const addEntryBtn = document.getElementById('add-entry-btn') as HTMLButtonElement;
+  const addEntryBtn = document.getElementById('add-entry-btn') as HTMLButtonElement | null;
+  const fabAddEntryBtn = document.getElementById('fab-add-entry-btn') as HTMLButtonElement | null;
   const entriesListEl = document.getElementById('vault-entries-list') as HTMLElement;
   const emptyStateEl = document.getElementById('vault-empty-state') as HTMLElement;
   const filterTabBtns = Array.from(
@@ -146,6 +147,7 @@ export function initVaultController(
 
   // Ecosystem Drawer
   const ecosystemDrawer = document.getElementById('ecosystem-drawer') as HTMLElement;
+  const ecosystemDrawerPanel = document.getElementById('ecosystem-drawer-panel') as HTMLElement;
   const ecosystemBackdrop = document.getElementById('ecosystem-drawer-backdrop') as HTMLElement;
   const openEcosystemBtn = document.getElementById('open-ecosystem-btn') as HTMLButtonElement;
   const closeEcosystemBtn = document.getElementById('close-ecosystem-btn') as HTMLButtonElement;
@@ -213,13 +215,13 @@ export function initVaultController(
   function refreshLockMode(): void {
     const existing = loadEncryptedEnvelope();
     if (!existing) {
-      lockHeadline.textContent = 'Inisialisasi brankas baru.';
+      lockHeadline.textContent = 'Buat brankas baru di perangkat ini.';
       unlockSubmitLabel.textContent = 'Buat Brankas Terenkripsi';
       setupConfirmWrap.classList.remove('hidden');
       setupConfirmInput.required = true;
       syncMeta('uninitialized');
     } else {
-      lockHeadline.textContent = 'Buka brankas lokal.';
+      lockHeadline.textContent = 'Brankas terkunci. Masukkan sandi utama untuk buka.';
       unlockSubmitLabel.textContent = 'Buka Brankas';
       setupConfirmWrap.classList.add('hidden');
       setupConfirmInput.required = false;
@@ -275,7 +277,7 @@ export function initVaultController(
     }
 
     let remaining = CLIPBOARD_CLEAR_SECONDS;
-    toastTextEl.textContent = `${label} tersalin · Clipboard dibersihkan dalam ${remaining}d`;
+    toastTextEl.textContent = `${label} tersalin! Jejak clipboard otomatis dihapus dalam ${remaining}d.`;
     toastBarEl.style.width = '100%';
     toastEl.classList.remove('hidden');
 
@@ -289,7 +291,7 @@ export function initVaultController(
         void clearClipboard();
         toastEl.classList.add('hidden');
       } else {
-        toastTextEl.textContent = `${label} tersalin · Clipboard dibersihkan dalam ${remaining}d`;
+        toastTextEl.textContent = `${label} tersalin! Jejak clipboard otomatis dihapus dalam ${remaining}d.`;
         toastBarEl.style.width = `${(remaining / CLIPBOARD_CLEAR_SECONDS) * 100}%`;
       }
     }, 1000);
@@ -428,13 +430,13 @@ export function initVaultController(
   ): string {
     const peekId = `${entryId}:${fieldKey}`;
     return `
-      <div class="flex flex-wrap items-center justify-between gap-2 py-2.5 border-t border-ink/20">
+      <div class="flex flex-wrap items-center justify-between gap-2 py-2.5 border-t border-border-soft">
         <div class="min-w-0 flex-1">
           <div class="flex items-center gap-2">
             <span class="font-mono text-[11px] uppercase tracking-wider text-muted">${escapeHtml(label)}</span>
-            <span data-peek-countdown="${escapeHtml(peekId)}" class="hidden font-mono text-[10px] px-1.5 py-0.5 border border-riso-red text-riso-red">10d</span>
+            <span data-peek-countdown="${escapeHtml(peekId)}" class="hidden font-mono text-[10px] px-1.5 py-0.5 rounded-md border border-riso-red text-riso-red">10d</span>
           </div>
-          <div class="redacted-block mt-1 max-w-full">
+          <div class="redacted-strip mt-1 max-w-full">
             <span data-curtain="${escapeHtml(peekId)}" class="redacted-curtain" aria-hidden="false"></span>
             <span class="redacted-value text-sm break-all">${escapeHtml(secretValue)}</span>
           </div>
@@ -444,7 +446,7 @@ export function initVaultController(
             type="button"
             data-action="peek"
             data-peek-id="${escapeHtml(peekId)}"
-            class="min-h-12 min-w-12 px-3 hairline-border bg-paper hover:bg-surface inline-flex items-center gap-1.5 text-xs font-mono uppercase tracking-wider cursor-pointer"
+            class="min-h-12 min-w-12 px-3 soft-border rounded-lg bg-surface hover:bg-paper inline-flex items-center gap-1.5 text-xs font-mono uppercase tracking-wider cursor-pointer"
           >
             ${renderIcon('eye')}
             <span>Intip</span>
@@ -454,7 +456,7 @@ export function initVaultController(
             data-action="copy"
             data-copy-label="${escapeHtml(label)}"
             data-copy-value="${escapeHtml(secretValue)}"
-            class="min-h-12 min-w-12 px-3 hairline-border bg-paper hover:bg-surface inline-flex items-center gap-1.5 text-xs font-mono uppercase tracking-wider cursor-pointer"
+            class="min-h-12 min-w-12 px-3 soft-border rounded-lg bg-paper hover:bg-surface inline-flex items-center gap-1.5 text-xs font-mono uppercase tracking-wider cursor-pointer"
           >
             ${renderIcon('copy')}
             <span>Salin</span>
@@ -474,34 +476,35 @@ export function initVaultController(
 
     const badge = typeBadges[entry.type];
     const sourceTag = entry.sourceApp
-      ? `<span class="px-1.5 py-0.5 border border-ink font-mono text-[10px] uppercase tracking-wider">DARI ${escapeHtml(entry.sourceApp)}</span>`
+      ? `<span class="px-2 py-0.5 rounded-md border border-mustard bg-surface text-mustard font-mono text-[10px] font-semibold uppercase tracking-wider">via ${escapeHtml(entry.sourceApp)}</span>`
       : '';
+    const isFav = Boolean(entry.favorite);
 
     let bodyHtml = '';
 
     if (entry.type === 'login') {
       bodyHtml = `
-        <div class="flex flex-wrap items-center justify-between gap-2 py-2 border-t border-ink/20">
+        <div class="flex flex-wrap items-center justify-between gap-2 py-2 border-t border-border-soft">
           <div class="min-w-0">
             <span class="block font-mono text-[11px] uppercase tracking-wider text-muted">Username / Email</span>
             <p class="font-mono text-sm text-ink break-all mt-0.5">${escapeHtml(entry.username || '-')}</p>
           </div>
           ${
             entry.username
-              ? `<button type="button" data-action="copy" data-copy-label="Username" data-copy-value="${escapeHtml(entry.username)}" class="min-h-12 min-w-12 px-3 hairline-border bg-paper hover:bg-surface inline-flex items-center gap-1.5 text-xs font-mono uppercase tracking-wider cursor-pointer">${renderIcon('copy')}<span>Salin</span></button>`
+              ? `<button type="button" data-action="copy" data-copy-label="Username" data-copy-value="${escapeHtml(entry.username)}" class="min-h-12 min-w-12 px-3 soft-border rounded-lg bg-paper hover:bg-surface inline-flex items-center gap-1.5 text-xs font-mono uppercase tracking-wider cursor-pointer">${renderIcon('copy')}<span>Salin</span></button>`
               : ''
           }
         </div>
         ${renderRedactedField(entry.id, 'password', 'Password', entry.password)}
         ${
           entry.url
-            ? `<p class="pt-2 border-t border-ink/20 font-mono text-xs text-muted truncate">URL: <span class="text-ink">${escapeHtml(entry.url)}</span></p>`
+            ? `<p class="pt-2 border-t border-border-soft font-mono text-xs text-muted truncate">URL: <span class="text-ink">${escapeHtml(entry.url)}</span></p>`
             : ''
         }
       `;
     } else if (entry.type === 'pin_card') {
       bodyHtml = `
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 py-2 border-t border-ink/20">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 py-2 border-t border-border-soft">
           <div>
             <span class="block font-mono text-[11px] uppercase tracking-wider text-muted">Bank / Penerbit</span>
             <p class="text-sm font-medium mt-0.5">${escapeHtml(entry.issuer || '-')}</p>
@@ -512,12 +515,12 @@ export function initVaultController(
           </div>
         </div>
         ${renderRedactedField(entry.id, 'pin', 'PIN Rahasia', entry.pin)}
-        <div class="pt-2 border-t border-ink/20 flex items-center justify-between gap-2">
+        <div class="pt-2.5 border-t border-border-soft flex flex-wrap items-center justify-between gap-2">
           <span class="font-mono text-[11px] text-muted">Tautan modul keuangan tanpa membawa PIN.</span>
           <button
             type="button"
             data-action="open-walletomy"
-            class="min-h-12 px-3.5 hairline-border bg-surface hover:bg-paper inline-flex items-center gap-1.5 font-mono text-xs uppercase tracking-wider cursor-pointer"
+            class="min-h-12 px-3.5 rounded-lg soft-border bg-surface hover:bg-paper inline-flex items-center gap-1.5 font-mono text-xs uppercase tracking-wider text-cobalt cursor-pointer"
           >
             <span>Buka Walletomy</span>
             ${renderIcon('external-link', 'w-3.5 h-3.5')}
@@ -530,20 +533,20 @@ export function initVaultController(
         .map((item, idx) => {
           const codePeekId = `${entry.id}:code:${idx}`;
           return `
-          <div class="flex flex-wrap items-center justify-between gap-2 py-2 border-b border-ink/15 last:border-b-0">
+          <div class="flex flex-wrap items-center justify-between gap-2 py-2 border-b border-border-soft last:border-b-0">
             <div class="flex items-center gap-2 min-w-0">
-              <div class="redacted-block">
+              <div class="redacted-strip">
                 <span data-curtain="${escapeHtml(codePeekId)}" class="redacted-curtain" aria-hidden="false"></span>
                 <span class="redacted-value text-xs ${item.used ? 'line-through text-muted' : 'text-ink'}">${escapeHtml(item.code)}</span>
               </div>
-              <span data-peek-countdown="${escapeHtml(codePeekId)}" class="hidden font-mono text-[10px] px-1.5 py-0.5 border border-riso-red text-riso-red">10d</span>
+              <span data-peek-countdown="${escapeHtml(codePeekId)}" class="hidden font-mono text-[10px] px-1.5 py-0.5 rounded-md border border-riso-red text-riso-red">10d</span>
             </div>
             <div class="flex items-center gap-1.5">
               <button
                 type="button"
                 data-action="peek"
                 data-peek-id="${escapeHtml(codePeekId)}"
-                class="min-h-12 min-w-12 px-2.5 hairline-border bg-paper hover:bg-surface inline-flex items-center gap-1 text-xs font-mono uppercase tracking-wider cursor-pointer"
+                class="min-h-12 min-w-12 px-2.5 soft-border rounded-lg bg-paper hover:bg-surface inline-flex items-center gap-1 text-xs font-mono uppercase tracking-wider cursor-pointer"
               >
                 ${renderIcon('eye', 'w-3.5 h-3.5')}
                 <span>Intip</span>
@@ -553,7 +556,7 @@ export function initVaultController(
                 data-action="toggle-code"
                 data-entry-id="${escapeHtml(entry.id)}"
                 data-code-index="${idx}"
-                class="min-h-12 px-2.5 hairline-border ${item.used ? 'bg-surface text-muted' : 'bg-paper text-ink'} font-mono text-[11px] uppercase tracking-wider cursor-pointer"
+                class="min-h-12 px-2.5 soft-border rounded-lg ${item.used ? 'bg-surface text-muted' : 'bg-paper text-ink'} font-mono text-[11px] uppercase tracking-wider cursor-pointer"
               >
                 ${item.used ? 'Terpakai' : 'Tandai Terpakai'}
               </button>
@@ -562,7 +565,7 @@ export function initVaultController(
                 data-action="copy"
                 data-copy-label="Kode 2FA"
                 data-copy-value="${escapeHtml(item.code)}"
-                class="min-h-12 min-w-12 px-2.5 hairline-border bg-paper hover:bg-surface inline-flex items-center justify-center cursor-pointer"
+                class="min-h-12 min-w-12 px-2.5 soft-border rounded-lg bg-paper hover:bg-surface inline-flex items-center justify-center cursor-pointer"
                 aria-label="Salin kode"
               >
                 ${renderIcon('copy', 'w-3.5 h-3.5')}
@@ -574,12 +577,12 @@ export function initVaultController(
         .join('');
 
       bodyHtml = `
-        <div class="py-2 border-t border-ink/20 flex items-center justify-between font-mono text-xs">
+        <div class="py-2 border-t border-border-soft flex items-center justify-between font-mono text-xs">
           <span class="text-muted">Layanan: <strong class="text-ink">${escapeHtml(entry.service || entry.title)}</strong></span>
           <span class="${remaining === 0 ? 'text-riso-red' : 'text-riso-green'}">${remaining}/${entry.codes.length} tersisa</span>
         </div>
         ${renderRedactedField(entry.id, 'allcodes', 'Salin Semua Kode', entry.codes.map((c) => c.code).join('\n'))}
-        <div class="mt-2 p-2.5 hairline-border bg-surface">${codesRows}</div>
+        <div class="mt-2 p-2.5 soft-border rounded-xl bg-surface">${codesRows}</div>
       `;
     } else if (entry.type === 'secret_note') {
       bodyHtml = `
@@ -590,11 +593,11 @@ export function initVaultController(
     const isPendingDelete = pendingDeleteId === entry.id;
 
     return `
-      <article class="p-4 sm:p-5 bg-paper" data-entry-card="${escapeHtml(entry.id)}">
+      <article class="p-4 sm:p-5 archive-border rounded-xl bg-paper" data-entry-card="${escapeHtml(entry.id)}">
         <div class="flex flex-wrap items-start justify-between gap-3 pb-3">
           <div class="min-w-0">
             <div class="flex flex-wrap items-center gap-2 mb-1.5">
-              <span class="inline-flex items-center gap-1.5 px-2 py-0.5 bg-ink text-paper font-mono text-[10px] uppercase tracking-wider">
+              <span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md bg-cobalt text-paper font-mono text-[10px] font-semibold uppercase tracking-wider">
                 ${badge.icon}
                 <span>${badge.label}</span>
               </span>
@@ -611,9 +614,18 @@ export function initVaultController(
           <div class="flex items-center gap-1.5 shrink-0">
             <button
               type="button"
+              data-action="toggle-favorite"
+              data-entry-id="${escapeHtml(entry.id)}"
+              aria-label="${isFav ? 'Hapus dari favorit' : 'Tandai favorit'}"
+              class="min-h-12 min-w-12 px-2.5 soft-border rounded-lg ${isFav ? 'bg-surface text-mustard border-mustard' : 'bg-paper text-muted hover:bg-surface'} inline-flex items-center justify-center cursor-pointer"
+            >
+              ${renderIcon(isFav ? 'star-filled' : 'star')}
+            </button>
+            <button
+              type="button"
               data-action="edit"
               data-entry-id="${escapeHtml(entry.id)}"
-              class="min-h-12 min-w-12 px-3 hairline-border bg-paper hover:bg-surface inline-flex items-center gap-1.5 text-xs font-mono uppercase tracking-wider cursor-pointer"
+              class="min-h-12 min-w-12 px-3 soft-border rounded-lg bg-paper hover:bg-surface inline-flex items-center gap-1.5 text-xs font-mono uppercase tracking-wider cursor-pointer"
             >
               ${renderIcon('edit')}
               <span class="hidden sm:inline">Ubah</span>
@@ -622,7 +634,7 @@ export function initVaultController(
               type="button"
               data-action="delete"
               data-entry-id="${escapeHtml(entry.id)}"
-              class="min-h-12 min-w-12 px-3 border ${isPendingDelete ? 'border-riso-red bg-riso-red text-paper' : 'border-ink bg-paper text-riso-red hover:bg-surface'} inline-flex items-center gap-1.5 text-xs font-mono uppercase tracking-wider cursor-pointer"
+              class="min-h-12 min-w-12 px-3 rounded-lg border ${isPendingDelete ? 'border-riso-red bg-riso-red text-paper' : 'border-border-soft bg-paper text-riso-red hover:bg-surface'} inline-flex items-center gap-1.5 text-xs font-mono uppercase tracking-wider cursor-pointer"
             >
               ${renderIcon('trash')}
               <span>${isPendingDelete ? 'Konfirmasi Hapus' : 'Hapus'}</span>
@@ -639,7 +651,9 @@ export function initVaultController(
     updateCategoryCounts();
 
     const entries = payload?.entries ?? [];
-    const filtered = entries.filter(matchesFilterAndSearch);
+    const filtered = entries
+      .filter(matchesFilterAndSearch)
+      .sort((a, b) => Number(Boolean(b.favorite)) - Number(Boolean(a.favorite)));
 
     if (entries.length === 0) {
       emptyStateEl.classList.remove('hidden');
@@ -653,7 +667,7 @@ export function initVaultController(
 
     if (filtered.length === 0) {
       entriesListEl.innerHTML = `
-        <div class="p-8 text-left bg-surface">
+        <div class="p-8 text-left archive-border rounded-xl bg-surface">
           <p class="font-mono text-xs uppercase tracking-wider text-muted">TIDAK ADA HASIL</p>
           <p class="text-sm mt-1">Tidak ada entri yang cocok dengan filter atau kata kunci saat ini.</p>
         </div>
@@ -670,9 +684,9 @@ export function initVaultController(
       const btnType = btn.dataset.entryType;
       if (btnType === type) {
         btn.classList.remove('bg-paper', 'text-ink', 'hover:bg-surface');
-        btn.classList.add('bg-ink', 'text-paper');
+        btn.classList.add('bg-cobalt', 'text-paper');
       } else {
-        btn.classList.remove('bg-ink', 'text-paper');
+        btn.classList.remove('bg-cobalt', 'text-paper');
         btn.classList.add('bg-paper', 'text-ink', 'hover:bg-surface');
       }
     }
@@ -751,7 +765,7 @@ export function initVaultController(
     }
 
     entryModal.classList.remove('hidden');
-    animateModalIn(entryModalPanel);
+    animateBottomSheetIn(entryModalPanel);
     entryTitleInput.focus();
   }
 
@@ -761,6 +775,7 @@ export function initVaultController(
 
   function openEcosystemDrawer(): void {
     ecosystemDrawer.classList.remove('hidden');
+    animateBottomSheetIn(ecosystemDrawerPanel);
   }
 
   function closeEcosystemDrawer(): void {
@@ -926,7 +941,7 @@ export function initVaultController(
       activeFilter = tab;
       for (const btn of filterTabBtns) {
         const selected = btn.dataset.filterTab === tab;
-        btn.classList.toggle('bg-ink', selected);
+        btn.classList.toggle('bg-cobalt', selected);
         btn.classList.toggle('text-paper', selected);
         btn.classList.toggle('bg-paper', !selected);
         btn.classList.toggle('text-ink', !selected);
@@ -942,7 +957,12 @@ export function initVaultController(
     resetAutoLock();
   });
 
-  addEntryBtn.addEventListener('click', () => {
+  addEntryBtn?.addEventListener('click', () => {
+    resetAutoLock();
+    openEntryModal();
+  });
+
+  fabAddEntryBtn?.addEventListener('click', () => {
     resetAutoLock();
     openEntryModal();
   });
@@ -1103,6 +1123,7 @@ export function initVaultController(
     }
 
     if (prevEntry) {
+      nextEntry.favorite = prevEntry.favorite;
       payload.entries = payload.entries.map((item) =>
         item.id === id ? nextEntry : item
       );
@@ -1128,6 +1149,16 @@ export function initVaultController(
     if (action === 'peek') {
       const peekId = btn.dataset.peekId;
       if (peekId) togglePeek(peekId, btn);
+    } else if (action === 'toggle-favorite') {
+      const entryId = btn.dataset.entryId;
+      const entry = payload.entries.find((e) => e.id === entryId);
+      if (entry) {
+        entry.favorite = !entry.favorite;
+        entry.updatedAt = new Date().toISOString();
+        await persistVault();
+        renderEntries();
+        await triggerHaptic('light');
+      }
     } else if (action === 'copy') {
       const value = btn.dataset.copyValue ?? '';
       const label = btn.dataset.copyLabel ?? 'Rahasia';

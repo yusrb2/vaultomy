@@ -1,0 +1,63 @@
+---
+import { X } from "lucide-astro";
+
+interface Props {
+  id: string;
+  panelId: string;
+  titleId: string;
+  kicker: string;
+  title: string;
+  closeBtnId: string;
+  maxWidthClass?: string;
+}
+
+const {
+  id,
+  panelId,
+  titleId,
+  kicker,
+  title,
+  closeBtnId,
+  maxWidthClass = "max-w-xl",
+} = Astro.props;
+---
+
+<div
+  id={id}
+  class="hidden fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-ink/45 p-0 sm:p-4"
+  role="dialog"
+  aria-modal="true"
+  aria-labelledby={titleId}
+>
+  <div
+    id={panelId}
+    class={`w-full ${maxWidthClass} bg-paper bottom-sheet-panel rounded-t-2xl sm:rounded-xl max-h-[92dvh] flex flex-col overflow-hidden`}
+  >
+    <div class="w-10 h-1 bg-ink/25 rounded-full mx-auto mt-2.5 sm:hidden" aria-hidden="true"></div>
+
+    <div class="p-4 sm:p-5 hairline-b flex items-center justify-between gap-3">
+      <div>
+        <div class="flex items-center gap-2 flex-wrap">
+          <span class="font-mono text-[11px] font-semibold uppercase tracking-widest text-cobalt">
+            {kicker}
+          </span>
+          <slot name="badge" />
+        </div>
+        <h2 id={titleId} class="text-lg font-bold tracking-tight mt-0.5 text-ink">
+          {title}
+        </h2>
+      </div>
+
+      <button
+        type="button"
+        id={closeBtnId}
+        aria-label={`Tutup ${title}`}
+        class="min-h-12 min-w-12 inline-flex items-center justify-center soft-border rounded-lg bg-surface hover:bg-paper cursor-pointer"
+      >
+        <X class="w-4 h-4" />
+      </button>
+    </div>
+
+    <slot />
+  </div>
+</div>
