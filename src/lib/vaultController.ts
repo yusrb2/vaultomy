@@ -1,0 +1,1276 @@
+import type {
+  EcosystemAppId,
+  EncryptedVaultEnvelope,
+  LoginEntry,
+  PendingBridgeHandoff,
+  PinCardEntry,
+  RecoveryCodeItem,
+  RecoveryCodesEntry,
+  SecretNoteEntry,
+  VaultEntry,
+  VaultEntryType,
+  VaultFilterTab,
+  VaultPayload,
+} from '../types/vault';
+import {
+  VaultCryptoError,
+  createEmptyVaultPayload,
+  createVaultSession,
+  decryptVault,
+  destroySession,
+  encryptVault,
+  isValidEncryptedEnvelope,
+  type VaultCryptoSession,
+} from './crypto';
+import { generatePassword, generatePin } from './generator';
+import {
+  clearClipboard,
+  onAppBackground,
+  onDeepLinkOpen,
+  triggerHaptic,
+  writeClipboard,
+} from './platform';
+import {
+  loadEncryptedEnvelope,
+  saveEncryptedEnvelope,
+  writePublicMeta,
+} from './storage';
+import {
+  animateLockTransition,
+  animateModalIn,
+  animateRedactHide,
+  animateRedactReveal,
+  animateUnlockTransition,
+} from './animations';
+import { renderIcon } from './icons';
+
+const AUTO_LOCK_SECONDS = 180;
+const PEEK_DURATION_SECONDS = 10;
+const CLIPBOARD_CLEAR_SECONDS = 20;
+
+export interface VaultBridgeHooks {
+  onBeforeOpenEntryModal?: (type: VaultEntryType) => void;
+  onWalletomyJump?: () => void;
+  onOpenGeneratorForField?: (
+    mode: 'password' | 'pin',
+    targetInput: HTMLInputElement
+  ) => void;
+  getPendingHandoff?: () => PendingBridgeHandoff | null;
+  clearPendingHandoff?: () => void;
+  onIncomingUrl?: (url: string) => PendingBridgeHandoff | null;
+  onSyncMeta?: (
+    status: 'uninitialized' | 'locked' | 'unlocked',
+    entryCount: number,
+    lastBackupAt: string | null
+  ) => void;
+  onParseBackupOrBridgeFile?: (raw: string) => EncryptedVaultEnvelope | null;
+}
+
+export interface VaultControllerHandle {
+  lockVault: (reason?: string) => void;
+  isUnlocked: () => boolean;
+  getEnvelope: () => EncryptedVaultEnvelope | null;
+  getPayload: () => VaultPayload | null;
+  markBackupUpdated: () => Promise<void>;
+  openEntryWithHandoff: (handoff: PendingBridgeHandoff) => void;
+  showToastMessage: (message: string, seconds?: number) => void;
+  copySecretWithAutoClear: (value: string, label?: string) => Promise<void>;
+  resetAutoLock: () => void;
+}
+
+function escapeHtml(value: string): string {
+  return value
+    .replaceAll('&', '&amp;')
+    .replaceAll('<', '&lt;')
+    .replaceAll('>', '&gt;')
+    .replaceAll('"', '&quot;')
+    .replaceAll("'", '&#39;');
+}
+
+function formatDuration(seconds: number): string {
+  const mins = Math.floor(seconds / 60)
+    .toString()
+    .padStart(2, '0');
+  const secs = Math.floor(seconds % 60)
+    .toString()
+    .padStart(2, '0');
+  return `${mins}:${secs}`;
+}
+
+function createId(): string {
+  if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
+    return crypto.randomUUID();
+  }
+  return `v_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 8)}`;
+}
+
+export function initVaultController(
+  hooks: VaultBridgeHooks = {}
+): VaultControllerHandle {
+  let session: VaultCryptoSession | null = null;
+  let payload: VaultPayload | null = null;
+  let activeFilter: VaultFilterTab = 'all';
+  let searchQuery = '';
+  let autoLockRemaining = AUTO_LOCK_SECONDS;
+  let autoLockInterval: number | null = null;
+  let clipboardInterval: number | null = null;
+  let pendingDeleteId: string | null = null;
+  let pendingDeleteTimeout: number | null = null;
+  const peekTimers = new Map<string, number>();
+
+  // DOM References
+  const lockScreen = document.getElementById('lock-screen') as HTMLElement;
+  const workspace = document.getElementById('vault-workspace') as HTMLElement;
+  const unlockForm = document.getElementById('unlock-form') as HTMLFormElement;
+  const masterInput = document.getElementById('master-passphrase') as HTMLInputElement;
+  const toggleMasterBtn = document.getElementById('toggle-master-visibility') as HTMLButtonElement;
+  const setupConfirmWrap = document.getElementById('setup-confirm-wrap') as HTMLElement;
+  const setupConfirmInput = document.getElementById('master-passphrase-confirm') as HTMLInputElement;
+  const unlockErrorEl = document.getElementById('unlock-error') as HTMLElement;
+  const unlockSubmitBtn = document.getElementById('unlock-submit-btn') as HTMLButtonElement;
+  const unlockSubmitLabel = document.getElementById('unlock-submit-label') as HTMLElement;
+  const lockHeadline = document.getElementById('lock-headline') as HTMLElement;
+  const lockReasonBanner = document.getElementById('lock-reason-banner') as HTMLElement;
+  const lockImportBtn = document.getElementById('lock-import-backup-btn') as HTMLButtonElement;
+  const lockImportInput = document.getElementById('lock-import-file-input') as HTMLInputElement;
+
+  const autolockTimerEl = document.getElementById('autolock-timer') as HTMLElement;
+  const lockVaultBtn = document.getElementById('lock-vault-btn') as HTMLButtonElement;
+  const searchInput = document.getElementById('vault-search-input') as HTMLInputElement;
+  const addEntryBtn = document.getElementById('add-entry-btn') as HTMLButtonElement;
+  const entriesListEl = document.getElementById('vault-entries-list') as HTMLElement;
+  const emptyStateEl = document.getElementById('vault-empty-state') as HTMLElement;
+  const filterTabBtns = Array.from(
+    document.querySelectorAll<HTMLButtonElement>('[data-filter-tab]')
+  );
+
+  // Ecosystem Drawer
+  const ecosystemDrawer = document.getElementById('ecosystem-drawer') as HTMLElement;
+  const ecosystemBackdrop = document.getElementById('ecosystem-drawer-backdrop') as HTMLElement;
+  const openEcosystemBtn = document.getElementById('open-ecosystem-btn') as HTMLButtonElement;
+  const closeEcosystemBtn = document.getElementById('close-ecosystem-btn') as HTMLButtonElement;
+
+  // Entry Modal
+  const entryModal = document.getElementById('entry-modal') as HTMLElement;
+  const entryModalPanel = document.getElementById('entry-modal-panel') as HTMLElement;
+  const entryModalTitle = document.getElementById('entry-modal-title') as HTMLElement;
+  const entrySourceBadge = document.getElementById('entry-source-badge') as HTMLElement;
+  const entryForm = document.getElementById('entry-form') as HTMLFormElement;
+  const closeEntryModalBtn = document.getElementById('close-entry-modal-btn') as HTMLButtonElement;
+  const cancelEntryModalBtn = document.getElementById('cancel-entry-modal-btn') as HTMLButtonElement;
+  const entryIdInput = document.getElementById('entry-id-input') as HTMLInputElement;
+  const entryTypeInput = document.getElementById('entry-type-input') as HTMLInputElement;
+  const entrySourceAppInput = document.getElementById('entry-source-app-input') as HTMLInputElement;
+  const entryTitleInput = document.getElementById('entry-title-input') as HTMLInputElement;
+  const entryNotesInput = document.getElementById('entry-notes-input') as HTMLInputElement;
+  const entryFormError = document.getElementById('entry-form-error') as HTMLElement;
+  const entryTypeBtns = Array.from(
+    document.querySelectorAll<HTMLButtonElement>('.entry-type-btn')
+  );
+
+  const loginUsernameInput = document.getElementById('login-username-input') as HTMLInputElement;
+  const loginPasswordInput = document.getElementById('login-password-input') as HTMLInputElement;
+  const loginUrlInput = document.getElementById('login-url-input') as HTMLInputElement;
+  const entryGenPasswordBtn = document.getElementById('entry-generate-password-btn') as HTMLButtonElement;
+
+  const pincardIssuerInput = document.getElementById('pincard-issuer-input') as HTMLInputElement;
+  const pincardNumberInput = document.getElementById('pincard-number-input') as HTMLInputElement;
+  const pincardPinInput = document.getElementById('pincard-pin-input') as HTMLInputElement;
+  const entryGenPinBtn = document.getElementById('entry-generate-pin-btn') as HTMLButtonElement;
+
+  const recoveryServiceInput = document.getElementById('recovery-service-input') as HTMLInputElement;
+  const recoveryCodesTextarea = document.getElementById('recovery-codes-textarea') as HTMLTextAreaElement;
+
+  const secretNoteTextarea = document.getElementById('secret-note-textarea') as HTMLTextAreaElement;
+  const noteQuarantineInfo = document.getElementById('note-quarantine-info') as HTMLElement;
+  const noteQuarantineText = document.getElementById('note-quarantine-text') as HTMLElement;
+
+  // Clipboard Toast
+  const toastEl = document.getElementById('clipboard-toast') as HTMLElement;
+  const toastTextEl = document.getElementById('clipboard-toast-text') as HTMLElement;
+  const toastBarEl = document.getElementById('clipboard-toast-bar') as HTMLElement;
+
+  function syncMeta(status: 'uninitialized' | 'locked' | 'unlocked'): void {
+    const existing = loadEncryptedEnvelope();
+    const count = payload ? payload.entries.length : existing?.entryCount ?? 0;
+    const backupAt = payload?.lastBackupAt ?? null;
+    const updatedAt = payload?.updatedAt ?? existing?.updatedAt ?? null;
+
+    if (hooks.onSyncMeta) {
+      hooks.onSyncMeta(status, count, backupAt);
+    } else {
+      writePublicMeta({
+        protocol: 'yusrb2-bridge-v1',
+        app: 'vaultomy',
+        status,
+        entryCount: count,
+        lastBackupAt: backupAt,
+        updatedAt,
+      });
+    }
+  }
+
+  function refreshLockMode(): void {
+    const existing = loadEncryptedEnvelope();
+    if (!existing) {
+      lockHeadline.textContent = 'Inisialisasi brankas baru.';
+      unlockSubmitLabel.textContent = 'Buat Brankas Terenkripsi';
+      setupConfirmWrap.classList.remove('hidden');
+      setupConfirmInput.required = true;
+      syncMeta('uninitialized');
+    } else {
+      lockHeadline.textContent = 'Buka brankas lokal.';
+      unlockSubmitLabel.textContent = 'Buka Brankas';
+      setupConfirmWrap.classList.add('hidden');
+      setupConfirmInput.required = false;
+      syncMeta('locked');
+    }
+  }
+
+  function clearAllPeekTimers(): void {
+    for (const timerId of peekTimers.values()) {
+      window.clearInterval(timerId);
+    }
+    peekTimers.clear();
+  }
+
+  function showToastMessage(message: string, seconds = 4): void {
+    if (clipboardInterval !== null) {
+      window.clearInterval(clipboardInterval);
+      clipboardInterval = null;
+    }
+    toastTextEl.textContent = message;
+    toastBarEl.style.width = '100%';
+    toastEl.classList.remove('hidden');
+
+    let remaining = seconds;
+    clipboardInterval = window.setInterval(() => {
+      remaining -= 1;
+      if (remaining <= 0) {
+        if (clipboardInterval !== null) {
+          window.clearInterval(clipboardInterval);
+          clipboardInterval = null;
+        }
+        toastEl.classList.add('hidden');
+      } else {
+        toastBarEl.style.width = `${Math.max(0, (remaining / seconds) * 100)}%`;
+      }
+    }, 1000);
+  }
+
+  async function copySecretWithAutoClear(
+    value: string,
+    label = 'Rahasia'
+  ): Promise<void> {
+    const copied = await writeClipboard(value);
+    if (!copied) {
+      showToastMessage('Gagal menyalin ke clipboard.', 4);
+      return;
+    }
+
+    await triggerHaptic('light');
+    if (clipboardInterval !== null) {
+      window.clearInterval(clipboardInterval);
+      clipboardInterval = null;
+    }
+
+    let remaining = CLIPBOARD_CLEAR_SECONDS;
+    toastTextEl.textContent = `${label} tersalin · Clipboard dibersihkan dalam ${remaining}d`;
+    toastBarEl.style.width = '100%';
+    toastEl.classList.remove('hidden');
+
+    clipboardInterval = window.setInterval(() => {
+      remaining -= 1;
+      if (remaining <= 0) {
+        if (clipboardInterval !== null) {
+          window.clearInterval(clipboardInterval);
+          clipboardInterval = null;
+        }
+        void clearClipboard();
+        toastEl.classList.add('hidden');
+      } else {
+        toastTextEl.textContent = `${label} tersalin · Clipboard dibersihkan dalam ${remaining}d`;
+        toastBarEl.style.width = `${(remaining / CLIPBOARD_CLEAR_SECONDS) * 100}%`;
+      }
+    }, 1000);
+  }
+
+  function updateAutoLockDisplay(): void {
+    autolockTimerEl.textContent = formatDuration(autoLockRemaining);
+    if (autoLockRemaining <= 30) {
+      autolockTimerEl.classList.remove('text-ink');
+      autolockTimerEl.classList.add('text-riso-red');
+    } else {
+      autolockTimerEl.classList.remove('text-riso-red');
+      autolockTimerEl.classList.add('text-ink');
+    }
+  }
+
+  function resetAutoLock(): void {
+    if (!session || session.locked) return;
+    autoLockRemaining = AUTO_LOCK_SECONDS;
+    updateAutoLockDisplay();
+  }
+
+  function startAutoLockTicker(): void {
+    if (autoLockInterval !== null) {
+      window.clearInterval(autoLockInterval);
+    }
+    autoLockRemaining = AUTO_LOCK_SECONDS;
+    updateAutoLockDisplay();
+    autoLockInterval = window.setInterval(() => {
+      if (!session || session.locked) return;
+      autoLockRemaining -= 1;
+      updateAutoLockDisplay();
+      if (autoLockRemaining <= 0) {
+        lockVault('Brankas dikunci otomatis setelah 3 menit tidak aktif.');
+      }
+    }, 1000);
+  }
+
+  function lockVault(reason?: string): void {
+    if (autoLockInterval !== null) {
+      window.clearInterval(autoLockInterval);
+      autoLockInterval = null;
+    }
+    clearAllPeekTimers();
+    destroySession(session);
+    session = null;
+    payload = null;
+    pendingDeleteId = null;
+
+    // Wipe decrypted DOM nodes immediately
+    entriesListEl.innerHTML = '';
+    searchInput.value = '';
+    searchQuery = '';
+    closeEntryModal();
+    closeEcosystemDrawer();
+
+    masterInput.value = '';
+    setupConfirmInput.value = '';
+    unlockErrorEl.classList.add('hidden');
+
+    if (reason) {
+      lockReasonBanner.textContent = reason;
+      lockReasonBanner.classList.remove('hidden');
+    } else {
+      lockReasonBanner.classList.add('hidden');
+    }
+
+    syncMeta('locked');
+    void triggerHaptic('warning');
+
+    if (!workspace.classList.contains('hidden')) {
+      animateLockTransition(workspace, lockScreen);
+    }
+  }
+
+  async function persistVault(): Promise<void> {
+    if (!session || !payload || session.locked) {
+      throw new Error('Brankas terkunci.');
+    }
+    payload.updatedAt = new Date().toISOString();
+    const envelope = await encryptVault(session, payload);
+    saveEncryptedEnvelope(envelope);
+    syncMeta('unlocked');
+  }
+
+  function updateCategoryCounts(): void {
+    const entries = payload?.entries ?? [];
+    const counts = {
+      all: entries.length,
+      login: entries.filter((e) => e.type === 'login').length,
+      pin_card: entries.filter((e) => e.type === 'pin_card').length,
+      recovery_note: entries.filter(
+        (e) => e.type === 'recovery_codes' || e.type === 'secret_note'
+      ).length,
+    };
+
+    for (const [key, value] of Object.entries(counts)) {
+      const span = document.querySelector(`[data-count="${key}"]`);
+      if (span) span.textContent = String(value);
+    }
+  }
+
+  function matchesFilterAndSearch(entry: VaultEntry): boolean {
+    if (activeFilter === 'login' && entry.type !== 'login') return false;
+    if (activeFilter === 'pin_card' && entry.type !== 'pin_card') return false;
+    if (
+      activeFilter === 'recovery_note' &&
+      entry.type !== 'recovery_codes' &&
+      entry.type !== 'secret_note'
+    ) {
+      return false;
+    }
+
+    const q = searchQuery.trim().toLowerCase();
+    if (!q) return true;
+
+    const haystacks: string[] = [entry.title, entry.notes ?? ''];
+    if (entry.type === 'login') {
+      haystacks.push(entry.username, entry.url ?? '');
+    } else if (entry.type === 'pin_card') {
+      haystacks.push(entry.issuer, entry.cardOrAccountNumber);
+    } else if (entry.type === 'recovery_codes') {
+      haystacks.push(entry.service);
+    } else if (entry.type === 'secret_note') {
+      haystacks.push(entry.quarantinedFrom ?? '');
+    }
+
+    return haystacks.some((item) => item.toLowerCase().includes(q));
+  }
+
+  function renderRedactedField(
+    entryId: string,
+    fieldKey: string,
+    label: string,
+    secretValue: string
+  ): string {
+    const peekId = `${entryId}:${fieldKey}`;
+    return `
+      <div class="flex flex-wrap items-center justify-between gap-2 py-2.5 border-t border-ink/20">
+        <div class="min-w-0 flex-1">
+          <div class="flex items-center gap-2">
+            <span class="font-mono text-[11px] uppercase tracking-wider text-muted">${escapeHtml(label)}</span>
+            <span data-peek-countdown="${escapeHtml(peekId)}" class="hidden font-mono text-[10px] px-1.5 py-0.5 border border-riso-red text-riso-red">10d</span>
+          </div>
+          <div class="redacted-block mt-1 max-w-full">
+            <span data-curtain="${escapeHtml(peekId)}" class="redacted-curtain" aria-hidden="false"></span>
+            <span class="redacted-value text-sm break-all">${escapeHtml(secretValue)}</span>
+          </div>
+        </div>
+        <div class="flex items-center gap-1.5 shrink-0">
+          <button
+            type="button"
+            data-action="peek"
+            data-peek-id="${escapeHtml(peekId)}"
+            class="min-h-12 min-w-12 px-3 hairline-border bg-paper hover:bg-surface inline-flex items-center gap-1.5 text-xs font-mono uppercase tracking-wider cursor-pointer"
+          >
+            ${renderIcon('eye')}
+            <span>Intip</span>
+          </button>
+          <button
+            type="button"
+            data-action="copy"
+            data-copy-label="${escapeHtml(label)}"
+            data-copy-value="${escapeHtml(secretValue)}"
+            class="min-h-12 min-w-12 px-3 hairline-border bg-paper hover:bg-surface inline-flex items-center gap-1.5 text-xs font-mono uppercase tracking-wider cursor-pointer"
+          >
+            ${renderIcon('copy')}
+            <span>Salin</span>
+          </button>
+        </div>
+      </div>
+    `;
+  }
+
+  function renderEntryRow(entry: VaultEntry): string {
+    const typeBadges: Record<VaultEntryType, { label: string; icon: string }> = {
+      login: { label: 'LOGIN', icon: renderIcon('key-round', 'w-3.5 h-3.5') },
+      pin_card: { label: 'PIN & KARTU', icon: renderIcon('credit-card', 'w-3.5 h-3.5') },
+      recovery_codes: { label: '2FA CODES', icon: renderIcon('shield-alert', 'w-3.5 h-3.5') },
+      secret_note: { label: 'CATATAN', icon: renderIcon('file-text', 'w-3.5 h-3.5') },
+    };
+
+    const badge = typeBadges[entry.type];
+    const sourceTag = entry.sourceApp
+      ? `<span class="px-1.5 py-0.5 border border-ink font-mono text-[10px] uppercase tracking-wider">DARI ${escapeHtml(entry.sourceApp)}</span>`
+      : '';
+
+    let bodyHtml = '';
+
+    if (entry.type === 'login') {
+      bodyHtml = `
+        <div class="flex flex-wrap items-center justify-between gap-2 py-2 border-t border-ink/20">
+          <div class="min-w-0">
+            <span class="block font-mono text-[11px] uppercase tracking-wider text-muted">Username / Email</span>
+            <p class="font-mono text-sm text-ink break-all mt-0.5">${escapeHtml(entry.username || '-')}</p>
+          </div>
+          ${
+            entry.username
+              ? `<button type="button" data-action="copy" data-copy-label="Username" data-copy-value="${escapeHtml(entry.username)}" class="min-h-12 min-w-12 px-3 hairline-border bg-paper hover:bg-surface inline-flex items-center gap-1.5 text-xs font-mono uppercase tracking-wider cursor-pointer">${renderIcon('copy')}<span>Salin</span></button>`
+              : ''
+          }
+        </div>
+        ${renderRedactedField(entry.id, 'password', 'Password', entry.password)}
+        ${
+          entry.url
+            ? `<p class="pt-2 border-t border-ink/20 font-mono text-xs text-muted truncate">URL: <span class="text-ink">${escapeHtml(entry.url)}</span></p>`
+            : ''
+        }
+      `;
+    } else if (entry.type === 'pin_card') {
+      bodyHtml = `
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 py-2 border-t border-ink/20">
+          <div>
+            <span class="block font-mono text-[11px] uppercase tracking-wider text-muted">Bank / Penerbit</span>
+            <p class="text-sm font-medium mt-0.5">${escapeHtml(entry.issuer || '-')}</p>
+          </div>
+          <div>
+            <span class="block font-mono text-[11px] uppercase tracking-wider text-muted">Nomor Kartu / Rekening</span>
+            <p class="font-mono text-sm mt-0.5">${escapeHtml(entry.cardOrAccountNumber || '-')}</p>
+          </div>
+        </div>
+        ${renderRedactedField(entry.id, 'pin', 'PIN Rahasia', entry.pin)}
+        <div class="pt-2 border-t border-ink/20 flex items-center justify-between gap-2">
+          <span class="font-mono text-[11px] text-muted">Tautan modul keuangan tanpa membawa PIN.</span>
+          <button
+            type="button"
+            data-action="open-walletomy"
+            class="min-h-12 px-3.5 hairline-border bg-surface hover:bg-paper inline-flex items-center gap-1.5 font-mono text-xs uppercase tracking-wider cursor-pointer"
+          >
+            <span>Buka Walletomy</span>
+            ${renderIcon('external-link', 'w-3.5 h-3.5')}
+          </button>
+        </div>
+      `;
+    } else if (entry.type === 'recovery_codes') {
+      const remaining = entry.codes.filter((c) => !c.used).length;
+      const codesRows = entry.codes
+        .map((item, idx) => {
+          const codePeekId = `${entry.id}:code:${idx}`;
+          return `
+          <div class="flex flex-wrap items-center justify-between gap-2 py-2 border-b border-ink/15 last:border-b-0">
+            <div class="flex items-center gap-2 min-w-0">
+              <div class="redacted-block">
+                <span data-curtain="${escapeHtml(codePeekId)}" class="redacted-curtain" aria-hidden="false"></span>
+                <span class="redacted-value text-xs ${item.used ? 'line-through text-muted' : 'text-ink'}">${escapeHtml(item.code)}</span>
+              </div>
+              <span data-peek-countdown="${escapeHtml(codePeekId)}" class="hidden font-mono text-[10px] px-1.5 py-0.5 border border-riso-red text-riso-red">10d</span>
+            </div>
+            <div class="flex items-center gap-1.5">
+              <button
+                type="button"
+                data-action="peek"
+                data-peek-id="${escapeHtml(codePeekId)}"
+                class="min-h-12 min-w-12 px-2.5 hairline-border bg-paper hover:bg-surface inline-flex items-center gap-1 text-xs font-mono uppercase tracking-wider cursor-pointer"
+              >
+                ${renderIcon('eye', 'w-3.5 h-3.5')}
+                <span>Intip</span>
+              </button>
+              <button
+                type="button"
+                data-action="toggle-code"
+                data-entry-id="${escapeHtml(entry.id)}"
+                data-code-index="${idx}"
+                class="min-h-12 px-2.5 hairline-border ${item.used ? 'bg-surface text-muted' : 'bg-paper text-ink'} font-mono text-[11px] uppercase tracking-wider cursor-pointer"
+              >
+                ${item.used ? 'Terpakai' : 'Tandai Terpakai'}
+              </button>
+              <button
+                type="button"
+                data-action="copy"
+                data-copy-label="Kode 2FA"
+                data-copy-value="${escapeHtml(item.code)}"
+                class="min-h-12 min-w-12 px-2.5 hairline-border bg-paper hover:bg-surface inline-flex items-center justify-center cursor-pointer"
+                aria-label="Salin kode"
+              >
+                ${renderIcon('copy', 'w-3.5 h-3.5')}
+              </button>
+            </div>
+          </div>
+        `;
+        })
+        .join('');
+
+      bodyHtml = `
+        <div class="py-2 border-t border-ink/20 flex items-center justify-between font-mono text-xs">
+          <span class="text-muted">Layanan: <strong class="text-ink">${escapeHtml(entry.service || entry.title)}</strong></span>
+          <span class="${remaining === 0 ? 'text-riso-red' : 'text-riso-green'}">${remaining}/${entry.codes.length} tersisa</span>
+        </div>
+        ${renderRedactedField(entry.id, 'allcodes', 'Salin Semua Kode', entry.codes.map((c) => c.code).join('\n'))}
+        <div class="mt-2 p-2.5 hairline-border bg-surface">${codesRows}</div>
+      `;
+    } else if (entry.type === 'secret_note') {
+      bodyHtml = `
+        ${renderRedactedField(entry.id, 'note', 'Isi Catatan Rahasia', entry.content)}
+      `;
+    }
+
+    const isPendingDelete = pendingDeleteId === entry.id;
+
+    return `
+      <article class="p-4 sm:p-5 bg-paper" data-entry-card="${escapeHtml(entry.id)}">
+        <div class="flex flex-wrap items-start justify-between gap-3 pb-3">
+          <div class="min-w-0">
+            <div class="flex flex-wrap items-center gap-2 mb-1.5">
+              <span class="inline-flex items-center gap-1.5 px-2 py-0.5 bg-ink text-paper font-mono text-[10px] uppercase tracking-wider">
+                ${badge.icon}
+                <span>${badge.label}</span>
+              </span>
+              ${sourceTag}
+            </div>
+            <h3 class="text-base sm:text-lg font-bold tracking-tight text-ink break-words">${escapeHtml(entry.title)}</h3>
+            ${
+              entry.notes
+                ? `<p class="text-xs text-muted mt-1">${escapeHtml(entry.notes)}</p>`
+                : ''
+            }
+          </div>
+
+          <div class="flex items-center gap-1.5 shrink-0">
+            <button
+              type="button"
+              data-action="edit"
+              data-entry-id="${escapeHtml(entry.id)}"
+              class="min-h-12 min-w-12 px-3 hairline-border bg-paper hover:bg-surface inline-flex items-center gap-1.5 text-xs font-mono uppercase tracking-wider cursor-pointer"
+            >
+              ${renderIcon('edit')}
+              <span class="hidden sm:inline">Ubah</span>
+            </button>
+            <button
+              type="button"
+              data-action="delete"
+              data-entry-id="${escapeHtml(entry.id)}"
+              class="min-h-12 min-w-12 px-3 border ${isPendingDelete ? 'border-riso-red bg-riso-red text-paper' : 'border-ink bg-paper text-riso-red hover:bg-surface'} inline-flex items-center gap-1.5 text-xs font-mono uppercase tracking-wider cursor-pointer"
+            >
+              ${renderIcon('trash')}
+              <span>${isPendingDelete ? 'Konfirmasi Hapus' : 'Hapus'}</span>
+            </button>
+          </div>
+        </div>
+        ${bodyHtml}
+      </article>
+    `;
+  }
+
+  function renderEntries(): void {
+    clearAllPeekTimers();
+    updateCategoryCounts();
+
+    const entries = payload?.entries ?? [];
+    const filtered = entries.filter(matchesFilterAndSearch);
+
+    if (entries.length === 0) {
+      emptyStateEl.classList.remove('hidden');
+      entriesListEl.classList.add('hidden');
+      entriesListEl.innerHTML = '';
+      return;
+    }
+
+    emptyStateEl.classList.add('hidden');
+    entriesListEl.classList.remove('hidden');
+
+    if (filtered.length === 0) {
+      entriesListEl.innerHTML = `
+        <div class="p-8 text-left bg-surface">
+          <p class="font-mono text-xs uppercase tracking-wider text-muted">TIDAK ADA HASIL</p>
+          <p class="text-sm mt-1">Tidak ada entri yang cocok dengan filter atau kata kunci saat ini.</p>
+        </div>
+      `;
+      return;
+    }
+
+    entriesListEl.innerHTML = filtered.map(renderEntryRow).join('');
+  }
+
+  function setEntryModalType(type: VaultEntryType): void {
+    entryTypeInput.value = type;
+    for (const btn of entryTypeBtns) {
+      const btnType = btn.dataset.entryType;
+      if (btnType === type) {
+        btn.classList.remove('bg-paper', 'text-ink', 'hover:bg-surface');
+        btn.classList.add('bg-ink', 'text-paper');
+      } else {
+        btn.classList.remove('bg-ink', 'text-paper');
+        btn.classList.add('bg-paper', 'text-ink', 'hover:bg-surface');
+      }
+    }
+
+    const sections: VaultEntryType[] = [
+      'login',
+      'pin_card',
+      'recovery_codes',
+      'secret_note',
+    ];
+    for (const sec of sections) {
+      const el = document.getElementById(`fields-${sec}`);
+      if (el) {
+        el.classList.toggle('hidden', sec !== type);
+      }
+    }
+    hooks.onBeforeOpenEntryModal?.(type);
+  }
+
+  function openEntryModal(entry?: VaultEntry, handoff?: PendingBridgeHandoff): void {
+    entryForm.reset();
+    entryFormError.classList.add('hidden');
+    entrySourceBadge.classList.add('hidden');
+    noteQuarantineInfo.classList.add('hidden');
+    entryIdInput.value = entry?.id ?? '';
+    entrySourceAppInput.value = entry?.sourceApp ?? handoff?.source ?? '';
+
+    if (entry) {
+      entryModalTitle.textContent = 'Ubah Entri Brankas';
+      entryTitleInput.value = entry.title;
+      entryNotesInput.value = entry.notes ?? '';
+      setEntryModalType(entry.type);
+
+      if (entry.sourceApp) {
+        entrySourceBadge.textContent = `DARI ${entry.sourceApp}`;
+        entrySourceBadge.classList.remove('hidden');
+      }
+
+      if (entry.type === 'login') {
+        loginUsernameInput.value = entry.username;
+        loginPasswordInput.value = entry.password;
+        loginUrlInput.value = entry.url ?? '';
+      } else if (entry.type === 'pin_card') {
+        pincardIssuerInput.value = entry.issuer;
+        pincardNumberInput.value = entry.cardOrAccountNumber;
+        pincardPinInput.value = entry.pin;
+      } else if (entry.type === 'recovery_codes') {
+        recoveryServiceInput.value = entry.service;
+        recoveryCodesTextarea.value = entry.codes.map((c) => c.code).join('\n');
+      } else if (entry.type === 'secret_note') {
+        secretNoteTextarea.value = entry.content;
+      }
+    } else if (handoff) {
+      entryModalTitle.textContent =
+        handoff.entryType === 'pin_card'
+          ? 'Simpan PIN dari Walletomy'
+          : 'Karantina Catatan Rahasia';
+      setEntryModalType(handoff.entryType);
+      entryTitleInput.value = handoff.prefillTitle;
+      entryNotesInput.value = handoff.prefillNotes ?? '';
+      entrySourceBadge.textContent = `BRIDGE: ${handoff.source}`;
+      entrySourceBadge.classList.remove('hidden');
+
+      if (handoff.entryType === 'pin_card') {
+        pincardIssuerInput.value = handoff.prefillIssuer ?? '';
+        pincardNumberInput.value = handoff.prefillAccount ?? '';
+        pincardPinInput.value = handoff.prefillPin ?? '';
+      } else {
+        secretNoteTextarea.value = handoff.prefillContent ?? '';
+        noteQuarantineText.textContent = `Teks dari ${handoff.source} siap dikarantina ke brankas AES-256.`;
+        noteQuarantineInfo.classList.remove('hidden');
+      }
+    } else {
+      entryModalTitle.textContent = 'Tambah Entri Baru';
+      setEntryModalType('login');
+    }
+
+    entryModal.classList.remove('hidden');
+    animateModalIn(entryModalPanel);
+    entryTitleInput.focus();
+  }
+
+  function closeEntryModal(): void {
+    entryModal.classList.add('hidden');
+  }
+
+  function openEcosystemDrawer(): void {
+    ecosystemDrawer.classList.remove('hidden');
+  }
+
+  function closeEcosystemDrawer(): void {
+    ecosystemDrawer.classList.add('hidden');
+  }
+
+  function togglePeek(peekId: string, buttonEl: HTMLButtonElement): void {
+    const curtain = document.querySelector<HTMLElement>(
+      `[data-curtain="${CSS.escape(peekId)}"]`
+    );
+    const countdown = document.querySelector<HTMLElement>(
+      `[data-peek-countdown="${CSS.escape(peekId)}"]`
+    );
+    if (!curtain || !countdown) return;
+
+    const existingTimer = peekTimers.get(peekId);
+    if (existingTimer !== undefined) {
+      window.clearInterval(existingTimer);
+      peekTimers.delete(peekId);
+      animateRedactHide(curtain);
+      countdown.classList.add('hidden');
+      buttonEl.innerHTML = `${renderIcon('eye')}<span>Intip</span>`;
+      return;
+    }
+
+    animateRedactReveal(curtain);
+    let remaining = PEEK_DURATION_SECONDS;
+    countdown.textContent = `${remaining}d`;
+    countdown.classList.remove('hidden');
+    buttonEl.innerHTML = `${renderIcon('eye-off')}<span>Tutup</span>`;
+
+    const timerId = window.setInterval(() => {
+      remaining -= 1;
+      if (remaining <= 0) {
+        window.clearInterval(timerId);
+        peekTimers.delete(peekId);
+        animateRedactHide(curtain);
+        countdown.classList.add('hidden');
+        buttonEl.innerHTML = `${renderIcon('eye')}<span>Intip</span>`;
+      } else {
+        countdown.textContent = `${remaining}d`;
+      }
+    }, 1000);
+
+    peekTimers.set(peekId, timerId);
+  }
+
+  // Event Listeners
+  toggleMasterBtn.addEventListener('click', () => {
+    const nextType = masterInput.type === 'password' ? 'text' : 'password';
+    masterInput.type = nextType;
+    if (!setupConfirmWrap.classList.contains('hidden')) {
+      setupConfirmInput.type = nextType;
+    }
+    toggleMasterBtn.innerHTML = renderIcon(nextType === 'text' ? 'eye-off' : 'eye');
+  });
+
+  unlockForm.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    unlockErrorEl.classList.add('hidden');
+    lockReasonBanner.classList.add('hidden');
+
+    const passphrase = masterInput.value;
+    if (!passphrase) return;
+
+    unlockSubmitBtn.disabled = true;
+    const prevLabel = unlockSubmitLabel.textContent;
+    unlockSubmitLabel.textContent = 'Memproses PBKDF2 (310k)...';
+
+    try {
+      const existing = loadEncryptedEnvelope();
+      if (!existing) {
+        if (passphrase.length < 8) {
+          throw new Error('Passphrase utama minimal 8 karakter.');
+        }
+        if (passphrase !== setupConfirmInput.value) {
+          throw new Error('Konfirmasi passphrase tidak cocok.');
+        }
+        session = await createVaultSession(passphrase);
+        payload = createEmptyVaultPayload();
+        const envelope = await encryptVault(session, payload);
+        saveEncryptedEnvelope(envelope);
+      } else {
+        const decrypted = await decryptVault(passphrase, existing);
+        session = decrypted.session;
+        payload = decrypted.payload;
+      }
+
+      masterInput.value = '';
+      setupConfirmInput.value = '';
+      syncMeta('unlocked');
+      renderEntries();
+      startAutoLockTicker();
+      await triggerHaptic('success');
+      animateUnlockTransition(lockScreen, workspace);
+
+      const pending = hooks.getPendingHandoff?.();
+      if (pending) {
+        hooks.clearPendingHandoff?.();
+        setTimeout(() => {
+          openEntryModal(undefined, pending);
+        }, 260);
+      }
+    } catch (error) {
+      const message =
+        error instanceof VaultCryptoError || error instanceof Error
+          ? error.message
+          : 'Gagal membuka brankas.';
+      unlockErrorEl.textContent = message;
+      unlockErrorEl.classList.remove('hidden');
+      await triggerHaptic('warning');
+    } finally {
+      unlockSubmitBtn.disabled = false;
+      unlockSubmitLabel.textContent = prevLabel ?? 'Buka Brankas';
+    }
+  });
+
+  lockImportBtn.addEventListener('click', () => {
+    lockImportInput.click();
+  });
+
+  lockImportInput.addEventListener('change', async () => {
+    const file = lockImportInput.files?.[0];
+    if (!file) return;
+
+    try {
+      const raw = await file.text();
+      let envelope: EncryptedVaultEnvelope | null = null;
+      if (hooks.onParseBackupOrBridgeFile) {
+        envelope = hooks.onParseBackupOrBridgeFile(raw);
+      } else {
+        const parsed: unknown = JSON.parse(raw);
+        if (isValidEncryptedEnvelope(parsed)) {
+          envelope = parsed;
+        }
+      }
+
+      if (!envelope) {
+        throw new Error('Berkas cadangan tidak valid atau bukan format Vaultomy.');
+      }
+
+      saveEncryptedEnvelope(envelope);
+      refreshLockMode();
+      lockReasonBanner.textContent = `Cadangan dimuat (${envelope.entryCount} entri). Masukkan master passphrase cadangan tersebut untuk membuka.`;
+      lockReasonBanner.classList.remove('hidden');
+      await triggerHaptic('success');
+    } catch (error) {
+      unlockErrorEl.textContent =
+        error instanceof Error ? error.message : 'Gagal membaca berkas cadangan.';
+      unlockErrorEl.classList.remove('hidden');
+    } finally {
+      lockImportInput.value = '';
+    }
+  });
+
+  lockVaultBtn.addEventListener('click', () => {
+    lockVault('Brankas dikunci manual. Kunci sesi telah dihapus dari RAM.');
+  });
+
+  for (const tabBtn of filterTabBtns) {
+    tabBtn.addEventListener('click', () => {
+      const tab = (tabBtn.dataset.filterTab as VaultFilterTab) ?? 'all';
+      activeFilter = tab;
+      for (const btn of filterTabBtns) {
+        const selected = btn.dataset.filterTab === tab;
+        btn.classList.toggle('bg-ink', selected);
+        btn.classList.toggle('text-paper', selected);
+        btn.classList.toggle('bg-paper', !selected);
+        btn.classList.toggle('text-ink', !selected);
+      }
+      renderEntries();
+      resetAutoLock();
+    });
+  }
+
+  searchInput.addEventListener('input', () => {
+    searchQuery = searchInput.value;
+    renderEntries();
+    resetAutoLock();
+  });
+
+  addEntryBtn.addEventListener('click', () => {
+    resetAutoLock();
+    openEntryModal();
+  });
+
+  closeEntryModalBtn.addEventListener('click', closeEntryModal);
+  cancelEntryModalBtn.addEventListener('click', closeEntryModal);
+
+  for (const btn of entryTypeBtns) {
+    btn.addEventListener('click', () => {
+      const type = btn.dataset.entryType as VaultEntryType;
+      if (type) setEntryModalType(type);
+    });
+  }
+
+  entryGenPasswordBtn.addEventListener('click', () => {
+    if (hooks.onOpenGeneratorForField) {
+      hooks.onOpenGeneratorForField('password', loginPasswordInput);
+    } else {
+      loginPasswordInput.value = generatePassword({
+        length: 20,
+        upper: true,
+        lower: true,
+        digits: true,
+        symbols: true,
+        excludeAmbiguous: true,
+      });
+    }
+  });
+
+  entryGenPinBtn.addEventListener('click', () => {
+    if (hooks.onOpenGeneratorForField) {
+      hooks.onOpenGeneratorForField('pin', pincardPinInput);
+    } else {
+      pincardPinInput.value = generatePin(6);
+    }
+  });
+
+  entryForm.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    if (!payload || !session) return;
+    entryFormError.classList.add('hidden');
+
+    const title = entryTitleInput.value.trim();
+    const type = entryTypeInput.value as VaultEntryType;
+    const notes = entryNotesInput.value.trim() || undefined;
+    const existingId = entryIdInput.value;
+    const sourceAppRaw = entrySourceAppInput.value.trim();
+    const sourceApp = sourceAppRaw ? (sourceAppRaw as EcosystemAppId) : undefined;
+    const now = new Date().toISOString();
+
+    if (!title) {
+      entryFormError.textContent = 'Judul entri wajib diisi.';
+      entryFormError.classList.remove('hidden');
+      return;
+    }
+
+    const prevEntry = existingId
+      ? payload.entries.find((item) => item.id === existingId)
+      : undefined;
+    const createdAt = prevEntry?.createdAt ?? now;
+    const id = existingId || createId();
+
+    let nextEntry: VaultEntry;
+
+    if (type === 'login') {
+      const password = loginPasswordInput.value;
+      if (!password) {
+        entryFormError.textContent = 'Password tidak boleh kosong.';
+        entryFormError.classList.remove('hidden');
+        return;
+      }
+      const loginEntry: LoginEntry = {
+        id,
+        type: 'login',
+        title,
+        username: loginUsernameInput.value.trim(),
+        password,
+        url: loginUrlInput.value.trim() || undefined,
+        notes,
+        createdAt,
+        updatedAt: now,
+        sourceApp,
+      };
+      nextEntry = loginEntry;
+    } else if (type === 'pin_card') {
+      const pin = pincardPinInput.value.trim();
+      if (!/^\d{4,8}$/.test(pin)) {
+        entryFormError.textContent = 'PIN harus berupa 4 hingga 8 digit angka.';
+        entryFormError.classList.remove('hidden');
+        return;
+      }
+      const pinEntry: PinCardEntry = {
+        id,
+        type: 'pin_card',
+        title,
+        issuer: pincardIssuerInput.value.trim(),
+        cardOrAccountNumber: pincardNumberInput.value.trim(),
+        pin,
+        notes,
+        createdAt,
+        updatedAt: now,
+        sourceApp,
+      };
+      nextEntry = pinEntry;
+    } else if (type === 'recovery_codes') {
+      const lines = recoveryCodesTextarea.value
+        .split('\n')
+        .map((line) => line.trim())
+        .filter((line) => line.length > 0);
+      if (lines.length === 0) {
+        entryFormError.textContent = 'Masukkan minimal 1 kode pemulihan.';
+        entryFormError.classList.remove('hidden');
+        return;
+      }
+
+      const prevUsed = new Map<string, boolean>();
+      if (prevEntry?.type === 'recovery_codes') {
+        for (const item of prevEntry.codes) {
+          prevUsed.set(item.code, item.used);
+        }
+      }
+      const codes: RecoveryCodeItem[] = lines.map((code) => ({
+        code,
+        used: prevUsed.get(code) ?? false,
+      }));
+
+      const recEntry: RecoveryCodesEntry = {
+        id,
+        type: 'recovery_codes',
+        title,
+        service: recoveryServiceInput.value.trim() || title,
+        codes,
+        notes,
+        createdAt,
+        updatedAt: now,
+        sourceApp,
+      };
+      nextEntry = recEntry;
+    } else {
+      const content = secretNoteTextarea.value.trim();
+      if (!content) {
+        entryFormError.textContent = 'Isi catatan rahasia tidak boleh kosong.';
+        entryFormError.classList.remove('hidden');
+        return;
+      }
+      const noteEntry: SecretNoteEntry = {
+        id,
+        type: 'secret_note',
+        title,
+        content,
+        quarantinedFrom: sourceApp,
+        notes,
+        createdAt,
+        updatedAt: now,
+        sourceApp,
+      };
+      nextEntry = noteEntry;
+    }
+
+    if (prevEntry) {
+      payload.entries = payload.entries.map((item) =>
+        item.id === id ? nextEntry : item
+      );
+    } else {
+      payload.entries = [nextEntry, ...payload.entries];
+    }
+
+    await persistVault();
+    closeEntryModal();
+    renderEntries();
+    resetAutoLock();
+    await triggerHaptic('success');
+  });
+
+  entriesListEl.addEventListener('click', async (event) => {
+    const target = event.target as HTMLElement;
+    const btn = target.closest<HTMLButtonElement>('[data-action]');
+    if (!btn || !payload) return;
+
+    resetAutoLock();
+    const action = btn.dataset.action;
+
+    if (action === 'peek') {
+      const peekId = btn.dataset.peekId;
+      if (peekId) togglePeek(peekId, btn);
+    } else if (action === 'copy') {
+      const value = btn.dataset.copyValue ?? '';
+      const label = btn.dataset.copyLabel ?? 'Rahasia';
+      await copySecretWithAutoClear(value, label);
+    } else if (action === 'edit') {
+      const entryId = btn.dataset.entryId;
+      const entry = payload.entries.find((e) => e.id === entryId);
+      if (entry) openEntryModal(entry);
+    } else if (action === 'delete') {
+      const entryId = btn.dataset.entryId;
+      if (!entryId) return;
+      if (pendingDeleteId !== entryId) {
+        pendingDeleteId = entryId;
+        if (pendingDeleteTimeout !== null) {
+          window.clearTimeout(pendingDeleteTimeout);
+        }
+        pendingDeleteTimeout = window.setTimeout(() => {
+          pendingDeleteId = null;
+          if (payload) renderEntries();
+        }, 4000);
+        renderEntries();
+      } else {
+        pendingDeleteId = null;
+        payload.entries = payload.entries.filter((e) => e.id !== entryId);
+        await persistVault();
+        renderEntries();
+        await triggerHaptic('medium');
+      }
+    } else if (action === 'toggle-code') {
+      const entryId = btn.dataset.entryId;
+      const codeIdx = Number(btn.dataset.codeIndex);
+      const entry = payload.entries.find((e) => e.id === entryId);
+      if (entry?.type === 'recovery_codes' && entry.codes[codeIdx]) {
+        entry.codes[codeIdx].used = !entry.codes[codeIdx].used;
+        entry.updatedAt = new Date().toISOString();
+        await persistVault();
+        renderEntries();
+      }
+    } else if (action === 'open-walletomy') {
+      lockVault('Berpindah ke Walletomy. Brankas dikunci otomatis.');
+      if (hooks.onWalletomyJump) {
+        hooks.onWalletomyJump();
+      } else {
+        window.location.href = 'https://walletomy.pages.dev/?from=vaultomy';
+      }
+    }
+  });
+
+  // Ecosystem drawer & navigation auto-lock
+  openEcosystemBtn.addEventListener('click', () => {
+    resetAutoLock();
+    openEcosystemDrawer();
+  });
+  closeEcosystemBtn.addEventListener('click', closeEcosystemDrawer);
+  ecosystemBackdrop.addEventListener('click', closeEcosystemDrawer);
+
+  document.addEventListener('click', (event) => {
+    const link = (event.target as HTMLElement).closest<HTMLAnchorElement>(
+      '[data-ecosystem-link]'
+    );
+    if (!link) return;
+    if (session && !session.locked) {
+      event.preventDefault();
+      const href = link.href;
+      lockVault('Berpindah ke aplikasi ekosistem lain. Brankas dikunci otomatis.');
+      window.location.href = href;
+    }
+  });
+
+  // Global keyboard shortcuts & activity reset
+  const activityEvents = ['pointerdown', 'keydown', 'touchstart', 'scroll'] as const;
+  for (const evt of activityEvents) {
+    window.addEventListener(evt, () => resetAutoLock(), { passive: true });
+  }
+
+  window.addEventListener('keydown', (event) => {
+    if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'l') {
+      if (session && !session.locked) {
+        event.preventDefault();
+        lockVault('Brankas dikunci via pintasan keyboard.');
+      }
+      return;
+    }
+
+    if (
+      event.key === '/' &&
+      session &&
+      !session.locked &&
+      entryModal.classList.contains('hidden') &&
+      document.activeElement?.tagName !== 'INPUT' &&
+      document.activeElement?.tagName !== 'TEXTAREA'
+    ) {
+      event.preventDefault();
+      searchInput.focus();
+      searchInput.select();
+    } else if (event.key === 'Escape') {
+      if (!entryModal.classList.contains('hidden')) {
+        closeEntryModal();
+      } else if (!ecosystemDrawer.classList.contains('hidden')) {
+        closeEcosystemDrawer();
+      } else if (document.activeElement === searchInput && searchInput.value) {
+        searchInput.value = '';
+        searchQuery = '';
+        renderEntries();
+      }
+    }
+  });
+
+  // Quarantine lock on background / appStateChange
+  onAppBackground(() => {
+    if (session && !session.locked) {
+      lockVault('Aplikasi dipindahkan ke latar belakang. Brankas dikunci otomatis.');
+    }
+  });
+
+  // Android deep link handler
+  onDeepLinkOpen((url) => {
+    const handoff = hooks.onIncomingUrl?.(url);
+    if (handoff && session && !session.locked) {
+      hooks.clearPendingHandoff?.();
+      openEntryModal(undefined, handoff);
+    }
+  });
+
+  refreshLockMode();
+
+  return {
+    lockVault,
+    isUnlocked: () => Boolean(session && !session.locked),
+    getEnvelope: () => loadEncryptedEnvelope(),
+    getPayload: () => payload,
+    markBackupUpdated: async () => {
+      if (!payload || !session || session.locked) return;
+      payload.lastBackupAt = new Date().toISOString();
+      await persistVault();
+    },
+    openEntryWithHandoff: (handoff) => {
+      if (session && !session.locked) {
+        openEntryModal(undefined, handoff);
+      }
+    },
+    showToastMessage,
+    copySecretWithAutoClear,
+    resetAutoLock,
+  };
+}

@@ -1,0 +1,277 @@
+---
+import { X, KeyRound, ShieldAlert } from "lucide-astro";
+---
+
+<div
+  id="entry-modal"
+  class="hidden fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-ink/45 p-0 sm:p-4"
+  role="dialog"
+  aria-modal="true"
+  aria-labelledby="entry-modal-title"
+>
+  <div
+    id="entry-modal-panel"
+    class="w-full max-w-xl bg-paper hairline-border max-h-[92dvh] flex flex-col"
+  >
+    <div class="p-4 sm:p-5 hairline-b flex items-center justify-between gap-3">
+      <div>
+        <div class="flex items-center gap-2">
+          <span class="font-mono text-[11px] uppercase tracking-widest text-muted">
+            ENTRI TERENKRIPSI
+          </span>
+          <span
+            id="entry-source-badge"
+            class="hidden px-2 py-0.5 border border-riso-red text-riso-red font-mono text-[10px] uppercase tracking-wider"
+          ></span>
+        </div>
+        <h2 id="entry-modal-title" class="text-lg font-bold tracking-tight mt-0.5">
+          Tambah Entri Baru
+        </h2>
+      </div>
+
+      <button
+        type="button"
+        id="close-entry-modal-btn"
+        aria-label="Tutup form entri"
+        class="min-h-12 min-w-12 inline-flex items-center justify-center hairline-border bg-paper hover:bg-surface cursor-pointer"
+      >
+        <X class="w-4 h-4" />
+      </button>
+    </div>
+
+    <form id="entry-form" class="p-4 sm:p-5 space-y-4 overflow-y-auto" autocomplete="off">
+      <input type="hidden" id="entry-id-input" value="" />
+      <input type="hidden" id="entry-source-app-input" value="" />
+
+      <div>
+        <label class="block font-mono text-xs uppercase tracking-wider text-ink mb-2">
+          Template Kategori
+        </label>
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-1.5" id="entry-type-selector">
+          <button
+            type="button"
+            data-entry-type="login"
+            class="entry-type-btn min-h-12 px-2 hairline-border bg-ink text-paper font-mono text-xs uppercase tracking-wider cursor-pointer"
+          >
+            Login
+          </button>
+          <button
+            type="button"
+            data-entry-type="pin_card"
+            class="entry-type-btn min-h-12 px-2 hairline-border bg-paper text-ink hover:bg-surface font-mono text-xs uppercase tracking-wider cursor-pointer"
+          >
+            PIN &amp; Kartu
+          </button>
+          <button
+            type="button"
+            data-entry-type="recovery_codes"
+            class="entry-type-btn min-h-12 px-2 hairline-border bg-paper text-ink hover:bg-surface font-mono text-xs uppercase tracking-wider cursor-pointer"
+          >
+            2FA Codes
+          </button>
+          <button
+            type="button"
+            data-entry-type="secret_note"
+            class="entry-type-btn min-h-12 px-2 hairline-border bg-paper text-ink hover:bg-surface font-mono text-xs uppercase tracking-wider cursor-pointer"
+          >
+            Catatan
+          </button>
+        </div>
+        <input type="hidden" id="entry-type-input" value="login" />
+      </div>
+
+      <div>
+        <label for="entry-title-input" class="block font-mono text-xs uppercase tracking-wider mb-1.5">
+          Judul / Nama Layanan
+        </label>
+        <input
+          id="entry-title-input"
+          type="text"
+          required
+          placeholder="Mis. Email Utama, BCA Debit, GitHub 2FA..."
+          class="w-full min-h-12 px-3 hairline-border bg-paper font-sans text-sm"
+        />
+      </div>
+
+      <!-- LOGIN FIELDS -->
+      <div id="fields-login" class="space-y-3">
+        <div>
+          <label for="login-username-input" class="block font-mono text-xs uppercase tracking-wider mb-1.5">
+            Username / Email
+          </label>
+          <input
+            id="login-username-input"
+            type="text"
+            placeholder="nama@domain.com"
+            class="w-full min-h-12 px-3 hairline-border bg-paper font-mono text-sm"
+          />
+        </div>
+
+        <div>
+          <label for="login-password-input" class="block font-mono text-xs uppercase tracking-wider mb-1.5">
+            Password
+          </label>
+          <div class="flex items-stretch gap-2">
+            <input
+              id="login-password-input"
+              type="text"
+              placeholder="Kata sandi terenkripsi..."
+              class="flex-1 min-h-12 px-3 hairline-border bg-paper font-mono text-sm"
+            />
+            <button
+              type="button"
+              id="entry-generate-password-btn"
+              class="min-h-12 min-w-12 px-3 hairline-border bg-surface hover:bg-paper font-mono text-xs uppercase tracking-wider inline-flex items-center gap-1.5 cursor-pointer"
+            >
+              <KeyRound class="w-4 h-4" />
+              <span>Generate</span>
+            </button>
+          </div>
+        </div>
+
+        <div>
+          <label for="login-url-input" class="block font-mono text-xs uppercase tracking-wider mb-1.5">
+            URL (Opsional)
+          </label>
+          <input
+            id="login-url-input"
+            type="url"
+            placeholder="https://..."
+            class="w-full min-h-12 px-3 hairline-border bg-paper font-mono text-sm"
+          />
+        </div>
+      </div>
+
+      <!-- PIN & CARD FIELDS -->
+      <div id="fields-pin_card" class="hidden space-y-3">
+        <div>
+          <label for="pincard-issuer-input" class="block font-mono text-xs uppercase tracking-wider mb-1.5">
+            Bank / Penerbit / Perangkat
+          </label>
+          <input
+            id="pincard-issuer-input"
+            type="text"
+            placeholder="Mis. Mandiri, Jenius, Brankas Fisik"
+            class="w-full min-h-12 px-3 hairline-border bg-paper font-sans text-sm"
+          />
+        </div>
+
+        <div>
+          <label for="pincard-number-input" class="block font-mono text-xs uppercase tracking-wider mb-1.5">
+            Nomor Kartu / Rekening
+          </label>
+          <input
+            id="pincard-number-input"
+            type="text"
+            placeholder="4 digit akhir atau nomor rekening"
+            class="w-full min-h-12 px-3 hairline-border bg-paper font-mono text-sm"
+          />
+        </div>
+
+        <div>
+          <label for="pincard-pin-input" class="block font-mono text-xs uppercase tracking-wider mb-1.5">
+            PIN (4–8 Digit)
+          </label>
+          <div class="flex items-stretch gap-2">
+            <input
+              id="pincard-pin-input"
+              type="text"
+              inputmode="numeric"
+              pattern="[0-9]{4,8}"
+              placeholder="6 digit PIN"
+              class="flex-1 min-h-12 px-3 hairline-border bg-paper font-mono text-sm tracking-widest"
+            />
+            <button
+              type="button"
+              id="entry-generate-pin-btn"
+              class="min-h-12 min-w-12 px-3 hairline-border bg-surface hover:bg-paper font-mono text-xs uppercase tracking-wider inline-flex items-center gap-1.5 cursor-pointer"
+            >
+              <KeyRound class="w-4 h-4" />
+              <span>PIN 6D</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 2FA RECOVERY CODES FIELDS -->
+      <div id="fields-recovery_codes" class="hidden space-y-3">
+        <div>
+          <label for="recovery-service-input" class="block font-mono text-xs uppercase tracking-wider mb-1.5">
+            Layanan 2FA
+          </label>
+          <input
+            id="recovery-service-input"
+            type="text"
+            placeholder="Mis. GitHub, Cloudflare, Proton"
+            class="w-full min-h-12 px-3 hairline-border bg-paper font-sans text-sm"
+          />
+        </div>
+
+        <div>
+          <label for="recovery-codes-textarea" class="block font-mono text-xs uppercase tracking-wider mb-1.5">
+            Daftar Kode Pemulihan (1 kode per baris)
+          </label>
+          <textarea
+            id="recovery-codes-textarea"
+            rows="5"
+            placeholder="ABCD-1234&#10;EFGH-5678&#10;IJKL-9012"
+            class="w-full p-3 hairline-border bg-paper font-mono text-sm leading-relaxed"
+          ></textarea>
+        </div>
+      </div>
+
+      <!-- SECRET NOTE FIELDS -->
+      <div id="fields-secret_note" class="hidden space-y-3">
+        <div
+          id="note-quarantine-info"
+          class="hidden p-3 border border-ink bg-surface flex items-start gap-2.5 text-xs font-mono"
+        >
+          <ShieldAlert class="w-4 h-4 text-riso-red shrink-0 mt-0.5" />
+          <p id="note-quarantine-text"></p>
+        </div>
+        <div>
+          <label for="secret-note-textarea" class="block font-mono text-xs uppercase tracking-wider mb-1.5">
+            Isi Catatan Rahasia Terenkripsi
+          </label>
+          <textarea
+            id="secret-note-textarea"
+            rows="6"
+            placeholder="Seed phrase, kunci lisensi, atau catatan sensitif..."
+            class="w-full p-3 hairline-border bg-paper font-mono text-sm leading-relaxed"
+          ></textarea>
+        </div>
+      </div>
+
+      <div>
+        <label for="entry-notes-input" class="block font-mono text-xs uppercase tracking-wider mb-1.5">
+          Catatan Tambahan (Opsional)
+        </label>
+        <input
+          id="entry-notes-input"
+          type="text"
+          placeholder="Konteks singkat..."
+          class="w-full min-h-12 px-3 hairline-border bg-paper font-sans text-sm"
+        />
+      </div>
+
+      <p id="entry-form-error" class="hidden text-xs font-mono text-riso-red" role="alert"></p>
+
+      <div class="pt-3 hairline-t flex items-center justify-end gap-2">
+        <button
+          type="button"
+          id="cancel-entry-modal-btn"
+          class="min-h-12 px-4 hairline-border bg-paper hover:bg-surface font-mono text-xs uppercase tracking-wider cursor-pointer"
+        >
+          Batal
+        </button>
+        <button
+          type="submit"
+          id="save-entry-btn"
+          class="min-h-12 px-6 bg-ink text-paper hover:bg-ink/90 font-semibold font-mono text-xs uppercase tracking-wider cursor-pointer"
+        >
+          Simpan Terenkripsi
+        </button>
+      </div>
+    </form>
+  </div>
+</div>

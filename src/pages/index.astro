@@ -3,6 +3,7 @@ import Layout from "../layouts/Layout.astro";
 import LockScreen from "../components/LockScreen.astro";
 import VaultHeader from "../components/VaultHeader.astro";
 import EcosystemDock from "../components/EcosystemDock.astro";
+import EntryModal from "../components/EntryModal.astro";
 import { Plus, Search } from "lucide-astro";
 ---
 
@@ -79,6 +80,7 @@ import { Plus, Search } from "lucide-astro";
   </section>
 
   <EcosystemDock />
+  <EntryModal />
 
   <div
     id="clipboard-toast"
@@ -97,3 +99,9 @@ import { Plus, Search } from "lucide-astro";
     </div>
   </div>
 </Layout>
+
+<script>
+  import { initVaultController } from "../lib/vaultController";
+
+  initVaultController();
+</script>
