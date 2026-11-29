@@ -87,14 +87,15 @@ export function initVaultWithBridge(): void {
       lockBridgeBanner.classList.add('hidden');
       return;
     }
+    const dict = getDict();
     lockBridgeTitle.textContent =
       handoff.entryType === 'pin_card'
-        ? `KIRIMAN PIN DARI ${handoff.source.toUpperCase()}`
-        : `KARANTINA CATATAN DARI ${handoff.source.toUpperCase()}`;
+        ? dict.bridge.pinTitle(handoff.source)
+        : dict.bridge.noteTitle(handoff.source);
     lockBridgeDesc.textContent =
       handoff.entryType === 'pin_card'
-        ? `Buka kunci brankas untuk menyimpan "${handoff.prefillTitle}" ke kategori PIN & Kartu.`
-        : `Buka kunci brankas untuk mengamankan catatan sensitif "${handoff.prefillTitle}" dengan AES-256.`;
+        ? dict.bridge.pinDesc(handoff.prefillTitle)
+        : dict.bridge.noteDesc(handoff.prefillTitle);
     lockBridgeBanner.classList.remove('hidden');
   }
 
@@ -314,6 +315,9 @@ export function initVaultWithBridge(): void {
     if (!genModal.classList.contains('hidden')) {
       refreshGeneratorOutput();
     }
+    if (pendingHandoff) {
+      renderBridgeLockBanner(pendingHandoff);
+    }
   });
 
   genApplyBtn.addEventListener('click', () => {
@@ -333,9 +337,10 @@ export function initVaultWithBridge(): void {
   closeBackupBtn.addEventListener('click', closeBackupModal);
 
   exportVaultFileBtn.addEventListener('click', async () => {
+    const dict = getDict();
     const envelope: EncryptedVaultEnvelope | null = loadEncryptedEnvelope();
     if (!envelope) {
-      setBackupFeedback('Belum ada brankas terenkripsi untuk diekspor.', true);
+      setBackupFeedback(dict.backup.errNoVaultExport, true);
       return;
     }
 
@@ -347,21 +352,22 @@ export function initVaultWithBridge(): void {
       await triggerHaptic('success');
       setBackupFeedback(
         mode === 'shared'
-          ? `Cadangan ${filename} dibagikan.`
-          : `Cadangan ${filename} diunduh.`
+          ? dict.backup.sharedMsg(filename)
+          : dict.backup.downloadedMsg(filename)
       );
     } catch (error) {
       setBackupFeedback(
-        error instanceof Error ? error.message : 'Ekspor cadangan dibatalkan.',
+        error instanceof Error ? error.message : dict.backup.errCancelExport,
         true
       );
     }
   });
 
   sendPoorDropsBtn.addEventListener('click', async () => {
+    const dict = getDict();
     const envelope = loadEncryptedEnvelope();
     if (!envelope) {
-      setBackupFeedback('Belum ada brankas untuk dikirim ke PoorDrops.', true);
+      setBackupFeedback(dict.backup.errNoVaultPoorDrops, true);
       return;
     }
 
@@ -374,12 +380,12 @@ export function initVaultWithBridge(): void {
         transfer.filename,
         JSON.stringify(envelope, null, 2)
       );
-      controller?.lockVault('Berkas cadangan diekspor; membuka PoorDrops untuk transfer lokal.');
+      controller?.lockVault(dict.lock.poordropsExportLockReason);
       window.location.href = `${ECOSYSTEM_URLS.poordrops}/?from=vaultomy`;
       return;
     }
 
-    controller?.lockVault('Mengirim paket ciphertext terenkripsi ke PoorDrops.');
+    controller?.lockVault(dict.lock.poordropsSendLockReason);
     window.location.href = transfer.url;
   });
 
@@ -400,9 +406,10 @@ export function initVaultWithBridge(): void {
   });
 
   applyBridgeStringBtn.addEventListener('click', () => {
+    const dict = getDict();
     const raw = bridgeImportTextarea.value.trim();
     if (!raw) {
-      setBackupFeedback('Tempel paket bridge atau pilih berkas .vaultomy terlebih dahulu.', true);
+      setBackupFeedback(dict.backup.errEmptyInput, true);
       return;
     }
 
@@ -411,9 +418,7 @@ export function initVaultWithBridge(): void {
       saveEncryptedEnvelope(envelope);
       bridgeImportTextarea.value = '';
       closeBackupModal();
-      controller?.lockVault(
-        `Cadangan terenkripsi (${envelope.entryCount} entri) dimuat. Masukkan passphrase cadangan untuk membuka.`
-      );
+      controller?.lockVault(dict.backup.loadedRestoreMsg(envelope.entryCount));
       return;
     }
 
@@ -430,7 +435,7 @@ export function initVaultWithBridge(): void {
       return;
     }
 
-    setBackupFeedback('Format tidak dikenali sebagai cadangan .vaultomy atau paket yusrb2-bridge-v1.', true);
+    setBackupFeedback(dict.backup.errUnknownPacket, true);
   });
 
   window.addEventListener('keydown', (event) => {
