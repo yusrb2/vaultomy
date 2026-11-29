@@ -1,0 +1,116 @@
+---
+import { X, Share2, Download, Upload, ArrowUpRight } from "lucide-astro";
+---
+
+<div
+  id="backup-bridge-modal"
+  class="hidden fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-ink/45 p-0 sm:p-4"
+  role="dialog"
+  aria-modal="true"
+  aria-labelledby="backup-modal-title"
+>
+  <div
+    id="backup-modal-panel"
+    class="w-full max-w-xl bg-paper hairline-border max-h-[92dvh] flex flex-col"
+  >
+    <div class="p-4 sm:p-5 hairline-b flex items-center justify-between gap-3">
+      <div>
+        <p class="font-mono text-[11px] uppercase tracking-widest text-muted">
+          CADANGAN LOKAL // POORDROPS BRIDGE
+        </p>
+        <h2 id="backup-modal-title" class="text-lg font-bold tracking-tight mt-0.5">
+          Cadangan &amp; Jembatan Ekosistem
+        </h2>
+      </div>
+      <button
+        type="button"
+        id="close-backup-modal-btn"
+        aria-label="Tutup modal cadangan"
+        class="min-h-12 min-w-12 inline-flex items-center justify-center hairline-border bg-paper hover:bg-surface cursor-pointer"
+      >
+        <X class="w-4 h-4" />
+      </button>
+    </div>
+
+    <div class="p-4 sm:p-5 space-y-5 overflow-y-auto">
+      <div class="space-y-2.5">
+        <p class="font-mono text-xs uppercase tracking-wider text-ink">
+          Ekspor Ciphertext (Tanpa Cloud)
+        </p>
+        <p class="text-xs text-muted">
+          Hanya payload AES-GCM-256 terenkripsi yang dikirim. Tanpa master passphrase, file ini hanyalah deretan byte acak.
+        </p>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+          <button
+            type="button"
+            id="send-poordrops-btn"
+            class="min-h-12 px-4 bg-ink text-paper hover:bg-ink/90 font-mono text-xs uppercase tracking-wider inline-flex items-center justify-between gap-2 cursor-pointer"
+          >
+            <span class="inline-flex items-center gap-2">
+              <Share2 class="w-4 h-4" />
+              <span>Kirim via PoorDrops</span>
+            </span>
+            <ArrowUpRight class="w-4 h-4" />
+          </button>
+
+          <button
+            type="button"
+            id="export-vault-file-btn"
+            class="min-h-12 px-4 hairline-border bg-surface hover:bg-paper font-mono text-xs uppercase tracking-wider inline-flex items-center justify-center gap-2 cursor-pointer"
+          >
+            <Download class="w-4 h-4" />
+            <span>Unduh / Share .vaultomy</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="pt-4 hairline-t space-y-2.5">
+        <p class="font-mono text-xs uppercase tracking-wider text-ink">
+          Impor Cadangan atau Paket yusrb2-bridge-v1
+        </p>
+        <textarea
+          id="bridge-import-textarea"
+          rows="3"
+          placeholder="Tempel string terkompresi dari PoorDrops / Walletomy / Lobotomi / Cornell Notes, atau pilih berkas .vaultomy..."
+          class="w-full p-3 hairline-border bg-paper font-mono text-xs"
+        ></textarea>
+
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <button
+            type="button"
+            id="modal-import-file-btn"
+            class="min-h-12 px-4 hairline-border bg-paper hover:bg-surface font-mono text-xs uppercase tracking-wider inline-flex items-center gap-2 cursor-pointer"
+          >
+            <Upload class="w-4 h-4" />
+            <span>Pilih Berkas .vaultomy</span>
+          </button>
+          <input
+            id="modal-import-file-input"
+            type="file"
+            accept=".vaultomy,.json,application/json"
+            class="hidden"
+          />
+
+          <button
+            type="button"
+            id="apply-bridge-string-btn"
+            class="min-h-12 px-5 hairline-border bg-surface hover:bg-paper font-mono text-xs font-semibold uppercase tracking-wider cursor-pointer"
+          >
+            Proses Paket
+          </button>
+        </div>
+        <p id="backup-bridge-feedback" class="hidden font-mono text-xs"></p>
+      </div>
+
+      <div class="pt-4 hairline-t space-y-2">
+        <p class="font-mono text-xs uppercase tracking-wider text-muted">
+          Metadata Publik untuk yusrb2-os (yusrb2_vaultomy_meta)
+        </p>
+        <pre
+          id="public-meta-preview"
+          class="p-3 hairline-border bg-surface font-mono text-[11px] overflow-x-auto text-ink"
+        ></pre>
+      </div>
+    </div>
+  </div>
+</div>

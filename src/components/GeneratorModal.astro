@@ -1,0 +1,218 @@
+---
+import { X, RefreshCw, Copy, Check } from "lucide-astro";
+---
+
+<div
+  id="generator-modal"
+  class="hidden fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-ink/45 p-0 sm:p-4"
+  role="dialog"
+  aria-modal="true"
+  aria-labelledby="generator-modal-title"
+>
+  <div
+    id="generator-modal-panel"
+    class="w-full max-w-lg bg-paper hairline-border max-h-[92dvh] flex flex-col"
+  >
+    <div class="p-4 sm:p-5 hairline-b flex items-center justify-between gap-3">
+      <div>
+        <p class="font-mono text-[11px] uppercase tracking-widest text-muted">
+          CSPRNG // WEB CRYPTO
+        </p>
+        <h2 id="generator-modal-title" class="text-lg font-bold tracking-tight mt-0.5">
+          Generator Sandi &amp; Entropi
+        </h2>
+      </div>
+      <button
+        type="button"
+        id="close-generator-modal-btn"
+        aria-label="Tutup generator"
+        class="min-h-12 min-w-12 inline-flex items-center justify-center hairline-border bg-paper hover:bg-surface cursor-pointer"
+      >
+        <X class="w-4 h-4" />
+      </button>
+    </div>
+
+    <div class="p-4 sm:p-5 space-y-4 overflow-y-auto">
+      <div class="grid grid-cols-3 gap-1.5" role="tablist" aria-label="Mode Generator">
+        <button
+          type="button"
+          data-gen-mode="password"
+          class="gen-mode-btn min-h-12 hairline-border bg-ink text-paper font-mono text-xs uppercase tracking-wider cursor-pointer"
+        >
+          Password
+        </button>
+        <button
+          type="button"
+          data-gen-mode="pin"
+          class="gen-mode-btn min-h-12 hairline-border bg-paper text-ink hover:bg-surface font-mono text-xs uppercase tracking-wider cursor-pointer"
+        >
+          PIN
+        </button>
+        <button
+          type="button"
+          data-gen-mode="passphrase"
+          class="gen-mode-btn min-h-12 hairline-border bg-paper text-ink hover:bg-surface font-mono text-xs uppercase tracking-wider cursor-pointer"
+        >
+          Passphrase
+        </button>
+      </div>
+
+      <div class="hairline-border bg-surface p-4 space-y-3">
+        <div
+          id="gen-output"
+          class="font-mono text-base sm:text-lg font-semibold break-all select-all text-ink min-h-8"
+        ></div>
+
+        <div class="space-y-1.5">
+          <div class="flex items-center justify-between font-mono text-xs">
+            <span id="gen-entropy-label" class="font-semibold text-riso-green">Sangat Kuat · 128 bit</span>
+            <span id="gen-crack-estimate" class="text-muted text-[11px]"></span>
+          </div>
+          <div class="h-1.5 w-full bg-paper hairline-border overflow-hidden">
+            <div id="gen-entropy-bar" class="h-full bg-riso-green transition-all duration-150" style="width: 100%"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Password Controls -->
+      <div id="gen-controls-password" class="space-y-3">
+        <div>
+          <div class="flex items-center justify-between font-mono text-xs mb-1.5">
+            <span>Panjang Karakter</span>
+            <span id="gen-pwd-len-val" class="font-bold">20</span>
+          </div>
+          <input
+            id="gen-pwd-len"
+            type="range"
+            min="8"
+            max="64"
+            value="20"
+            class="w-full accent-ink cursor-pointer"
+          />
+        </div>
+
+        <div class="grid grid-cols-2 gap-2 font-mono text-xs">
+          <label class="min-h-12 px-3 hairline-border bg-paper flex items-center gap-2 cursor-pointer">
+            <input id="gen-pwd-upper" type="checkbox" checked class="accent-ink" />
+            <span>Huruf Besar (A-Z)</span>
+          </label>
+          <label class="min-h-12 px-3 hairline-border bg-paper flex items-center gap-2 cursor-pointer">
+            <input id="gen-pwd-lower" type="checkbox" checked class="accent-ink" />
+            <span>Huruf Kecil (a-z)</span>
+          </label>
+          <label class="min-h-12 px-3 hairline-border bg-paper flex items-center gap-2 cursor-pointer">
+            <input id="gen-pwd-digits" type="checkbox" checked class="accent-ink" />
+            <span>Angka (0-9)</span>
+          </label>
+          <label class="min-h-12 px-3 hairline-border bg-paper flex items-center gap-2 cursor-pointer">
+            <input id="gen-pwd-symbols" type="checkbox" checked class="accent-ink" />
+            <span>Simbol (!@#$)</span>
+          </label>
+        </div>
+
+        <label class="min-h-12 px-3 hairline-border bg-paper flex items-center gap-2 font-mono text-xs cursor-pointer">
+          <input id="gen-pwd-ambiguous" type="checkbox" checked class="accent-ink" />
+          <span>Hindari karakter ambigu (I, l, 1, O, 0)</span>
+        </label>
+      </div>
+
+      <!-- PIN Controls -->
+      <div id="gen-controls-pin" class="hidden space-y-2">
+        <p class="font-mono text-xs uppercase tracking-wider text-muted">Panjang PIN</p>
+        <div class="grid grid-cols-3 gap-2">
+          <button
+            type="button"
+            data-pin-len="4"
+            class="gen-pin-len-btn min-h-12 hairline-border bg-paper font-mono text-xs cursor-pointer"
+          >
+            4 Digit
+          </button>
+          <button
+            type="button"
+            data-pin-len="6"
+            class="gen-pin-len-btn min-h-12 hairline-border bg-ink text-paper font-mono text-xs cursor-pointer"
+          >
+            6 Digit
+          </button>
+          <button
+            type="button"
+            data-pin-len="8"
+            class="gen-pin-len-btn min-h-12 hairline-border bg-paper font-mono text-xs cursor-pointer"
+          >
+            8 Digit
+          </button>
+        </div>
+      </div>
+
+      <!-- Passphrase Controls -->
+      <div id="gen-controls-passphrase" class="hidden space-y-3">
+        <div>
+          <div class="flex items-center justify-between font-mono text-xs mb-1.5">
+            <span>Jumlah Kata</span>
+            <span id="gen-phrase-words-val" class="font-bold">5</span>
+          </div>
+          <input
+            id="gen-phrase-words"
+            type="range"
+            min="3"
+            max="8"
+            value="5"
+            class="w-full accent-ink cursor-pointer"
+          />
+        </div>
+
+        <div class="grid grid-cols-2 gap-2 font-mono text-xs">
+          <label class="min-h-12 px-3 hairline-border bg-paper flex items-center justify-between gap-2">
+            <span>Pemisah</span>
+            <select id="gen-phrase-sep" class="bg-transparent font-mono text-xs focus:outline-none">
+              <option value="-">-</option>
+              <option value=".">.</option>
+              <option value="_">_</option>
+              <option value=" ">spasi</option>
+            </select>
+          </label>
+          <label class="min-h-12 px-3 hairline-border bg-paper flex items-center gap-2 cursor-pointer">
+            <input id="gen-phrase-cap" type="checkbox" checked class="accent-ink" />
+            <span>Kapital Awal</span>
+          </label>
+        </div>
+
+        <label class="min-h-12 px-3 hairline-border bg-paper flex items-center gap-2 font-mono text-xs cursor-pointer">
+          <input id="gen-phrase-digit" type="checkbox" checked class="accent-ink" />
+          <span>Sisipkan 1 angka acak</span>
+        </label>
+      </div>
+
+      <div class="pt-3 hairline-t flex flex-wrap items-center justify-between gap-2">
+        <button
+          type="button"
+          id="gen-reroll-btn"
+          class="min-h-12 px-4 hairline-border bg-paper hover:bg-surface font-mono text-xs uppercase tracking-wider inline-flex items-center gap-2 cursor-pointer"
+        >
+          <RefreshCw class="w-4 h-4" />
+          <span>Acak Ulang</span>
+        </button>
+
+        <div class="flex items-center gap-2">
+          <button
+            type="button"
+            id="gen-copy-btn"
+            class="min-h-12 px-4 hairline-border bg-surface hover:bg-paper font-mono text-xs uppercase tracking-wider inline-flex items-center gap-2 cursor-pointer"
+          >
+            <Copy class="w-4 h-4" />
+            <span>Salin</span>
+          </button>
+
+          <button
+            type="button"
+            id="gen-apply-btn"
+            class="hidden min-h-12 px-5 bg-ink text-paper hover:bg-ink/90 font-semibold font-mono text-xs uppercase tracking-wider inline-flex items-center gap-2 cursor-pointer"
+          >
+            <Check class="w-4 h-4" />
+            <span>Pakai di Form</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
