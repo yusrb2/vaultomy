@@ -17,22 +17,25 @@ Seluruh operasi kriptografi memakai **Native Web Crypto API** bawaan browser/And
 
 ---
 
-## Identitas Visual & Ergonomi Android
+## Identitas Visual & Ergonomi Ekosistem `yusrb2`
 
-- **Palet Arsip Hangat:** Latar kertas arsip `#F8F5EE`, permukaan manila `#EFECE2`, tinta espresso `#1C1917`, aksen identitas **Cobalt Blueprint** `#1D4ED8`, serta **Marigold Mustard** `#D97706` untuk entri favorit, badge sumber `via Walletomy`, dan indikator entropi menengah.
-- **Ergonomi Satu Tangan:** Tombol aksi minimum `48x48px`, **Floating Action Button** `+ Simpan Rahasia` di sudut kanan bawah (`env(safe-area-inset-bottom)`), **Bottom Sheet Modal** untuk form entri/generator/cadangan, serta `@capacitor/status-bar` agar status bar Android menyatu dengan latar `#F8F5EE`.
+Vaultomy dirancang sekeluarga dengan `yusrb2-os`, `walletomy`, `calctopsy`, `lobotomi`, `poordrops`, dan `cornell-notes`:
+
+- **Palet Khas Periwinkle Indigo (Light & Dark Mode):** Kanvas kertas bertitik Risograph (`#F3F2F8` terang / `#14151C` gelap), kartu taktil dengan offset-shadow tipis (`1.5px` + `2.5px 2.5px 0px`), aksen identitas **Periwinkle Indigo** (`#D9DDFC` / `#3942A8`), serta aksen semantik keluarga (`Sunbeam` `#FAF0BE`, `Mint` `#C9E8D7`, `Porcelain` `#CBE7F5`, `Blush` `#FAD6D1`).
+- **Tipografi Offline:** `Fredoka` untuk judul, `Plus Jakarta Sans` untuk antarmuka, dan `JetBrains Mono` untuk PIN, kata sandi, kode 2FA, dan metrik entropi.
+- **Tata Letak Ergonomis:** Floating Pill Top Header, Floating Dark Pill Bottom Navigation Dock (`Semua`, `Login`, `PIN`, `Arsip`), tombol aksi minimal `48x48px`, **Floating Action Button** `+ Simpan Rahasia`, **Bottom Sheet Modal**, serta sinkronisasi `@capacitor/status-bar` untuk mode terang dan gelap.
 
 ---
 
-## Ekosistem `yusrb2-bridge-v1`
+## Ekosistem `yusrb2-bridge-v1` (`#bridge=` & `?bridge=`)
 
 Vaultomy terhubung dengan modul lokal `yusrb2` lain tanpa pernah membocorkan plaintext ke `localStorage`:
 
 | Modul | Peran Integrasi |
 | :--- | :--- |
 | **yusrb2-os** | Menerima metadata publik non-sensitif (`yusrb2_vaultomy_meta`: status kunci, jumlah entri, waktu cadangan terakhir) dan menyediakan navigasi kembali satu ketukan. |
-| **Walletomy** | Menerima kiriman PIN kartu/rekening via `?bridge=<lz_payload>&source=walletomy` (atau `vaultomy://`) dan menyediakan pintasan **Buka Walletomy** tanpa membawa PIN. |
-| **PoorDrops** | Mengekspor paket ciphertext `.vaultomy` terenkripsi (AES-GCM-256) langsung ke `poordrops` untuk transfer antar-perangkat via jaringan lokal. |
+| **Walletomy** | Menerima kiriman PIN kartu/rekening via `#bridge=<lz>` atau `?bridge=<lz>&source=walletomy` (atau `vaultomy://`) dan menyediakan pintasan **Buka Walletomy** tanpa membawa PIN. |
+| **PoorDrops** | Mengekspor paket ciphertext `.vaultomy` terenkripsi (AES-GCM-256) via `#bridge=<lz>` langsung ke `poordrops` untuk transfer antar-perangkat lewat jaringan lokal. |
 | **Cornell Notes & Lobotomi** | Mengkarantina teks sensitif yang tidak sengaja ditulis di catatan atau pembersih pikiran menjadi **Catatan Rahasia Terenkripsi**. |
 | **Calctopsy** | Dapat diakses dari Ecosystem Switcher; berpindah modul otomatis mengunci Vaultomy seketika. |
 

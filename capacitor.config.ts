@@ -5,7 +5,7 @@ const config: CapacitorConfig = {
   appName: 'Vaultomy',
   webDir: 'dist',
   android: {
-    backgroundColor: '#F8F5EE',
+    backgroundColor: '#F3F2F8',
   },
 };
 
