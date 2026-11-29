@@ -140,22 +140,24 @@ export function initVaultWithBridge(): void {
     const isMedium = entropy.rating === 'cukup';
     const isStrong = !isWeak && !isMedium;
 
-    genEntropyLabel.classList.toggle('text-riso-red', isWeak);
-    genEntropyLabel.classList.toggle('text-mustard', isMedium);
-    genEntropyLabel.classList.toggle('text-riso-green', isStrong);
-    genEntropyBar.classList.toggle('bg-riso-red', isWeak);
-    genEntropyBar.classList.toggle('bg-mustard', isMedium);
-    genEntropyBar.classList.toggle('bg-riso-green', isStrong);
+    genEntropyLabel.classList.toggle('text-[var(--crimson)]', isWeak);
+    genEntropyLabel.classList.toggle('text-[var(--sunbeam-ink)]', isMedium);
+    genEntropyLabel.classList.toggle('text-[var(--mint-ink)]', isStrong);
+    genEntropyBar.classList.toggle('bg-[var(--crimson)]', isWeak);
+    genEntropyBar.classList.toggle('bg-[var(--sunbeam-ink)]', isMedium);
+    genEntropyBar.classList.toggle('bg-[var(--mint-ink)]', isStrong);
   }
 
   function setGeneratorMode(mode: GeneratorMode): void {
     genMode = mode;
     for (const btn of genModeBtns) {
       const active = btn.dataset.genMode === mode;
-      btn.classList.toggle('bg-cobalt', active);
-      btn.classList.toggle('text-paper', active);
-      btn.classList.toggle('bg-paper', !active);
-      btn.classList.toggle('text-ink', !active);
+      btn.classList.toggle('bg-[var(--accent)]', active);
+      btn.classList.toggle('text-white', active);
+      btn.classList.toggle('border-[var(--border)]', active);
+      btn.classList.toggle('bg-[var(--surface-soft)]', !active);
+      btn.classList.toggle('text-[var(--ink)]', !active);
+      btn.classList.toggle('border-[var(--border-soft)]', !active);
     }
 
     document.getElementById('gen-controls-password')?.classList.toggle('hidden', mode !== 'password');
@@ -197,8 +199,8 @@ export function initVaultWithBridge(): void {
 
   function setBackupFeedback(message: string, isError = false): void {
     backupFeedback.textContent = message;
-    backupFeedback.classList.remove('hidden', 'text-riso-red', 'text-riso-green');
-    backupFeedback.classList.add(isError ? 'text-riso-red' : 'text-riso-green');
+    backupFeedback.classList.remove('hidden', 'text-[var(--crimson)]', 'text-[var(--mint-ink)]');
+    backupFeedback.classList.add(isError ? 'text-[var(--crimson)]' : 'text-[var(--mint-ink)]');
   }
 
   // Capture incoming URL bridge before initializing controller
@@ -257,9 +259,12 @@ export function initVaultWithBridge(): void {
       genPinLength = len;
       for (const b of genPinLenBtns) {
         const selected = Number(b.dataset.pinLen) === len;
-        b.classList.toggle('bg-cobalt', selected);
-        b.classList.toggle('text-paper', selected);
-        b.classList.toggle('bg-paper', !selected);
+        b.classList.toggle('bg-[var(--accent)]', selected);
+        b.classList.toggle('text-white', selected);
+        b.classList.toggle('border-[var(--border)]', selected);
+        b.classList.toggle('bg-[var(--surface-soft)]', !selected);
+        b.classList.toggle('text-[var(--ink)]', !selected);
+        b.classList.toggle('border-[var(--border-soft)]', !selected);
       }
       refreshGeneratorOutput();
     });

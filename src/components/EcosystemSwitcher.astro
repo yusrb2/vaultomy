@@ -4,46 +4,52 @@ import { X, ArrowUpRight, ShieldAlert } from "lucide-astro";
 const modules = [
   {
     id: "yusrb2-os",
-    name: "yusrb2-os",
+    name: "yusrb2 Personal OS",
     role: "Launcher Hub Utama",
     url: "https://yusrb2-os.pages.dev/?from=vaultomy",
+    pillClass: "bg-[var(--sunbeam)] text-[var(--sunbeam-ink)]",
   },
   {
     id: "walletomy",
     name: "Walletomy",
     role: "Keuangan, Rekening & Kartu",
     url: "https://walletomy.pages.dev/?from=vaultomy",
+    pillClass: "bg-[var(--mint)] text-[var(--mint-ink)]",
   },
   {
     id: "calctopsy",
     name: "Calctopsy",
-    role: "Kalkulator & Konversi Cepat",
+    role: "Kalkulator & Patungan Tagihan",
     url: "https://calctopsy.pages.dev/?from=vaultomy",
+    pillClass: "bg-[var(--sunbeam)] text-[var(--sunbeam-ink)]",
   },
   {
     id: "cornell-notes",
-    name: "Cornell Notes",
+    name: "Cornelieu X Notes",
     role: "Arsip Catatan Terstruktur",
-    url: "https://cornell-notes.pages.dev/?from=vaultomy",
+    url: "https://cornelieu.pages.dev/?from=vaultomy",
+    pillClass: "bg-[var(--porcelain)] text-[var(--porcelain-ink)]",
   },
   {
     id: "lobotomi",
     name: "Lobotomi",
-    role: "Pembersih Pikiran Sementara",
+    role: "Fokus Hening & Brain Dump",
     url: "https://lobotomi.pages.dev/?from=vaultomy",
+    pillClass: "bg-[var(--mint)] text-[var(--mint-ink)]",
   },
   {
     id: "poordrops",
     name: "PoorDrops",
     role: "Transfer Lokal P2P Tanpa Cloud",
     url: "https://poordrops.pages.dev/?from=vaultomy",
+    pillClass: "bg-[var(--blush)] text-[var(--blush-ink)]",
   },
 ];
 ---
 
 <div
   id="ecosystem-drawer"
-  class="hidden fixed inset-0 z-50 flex flex-col justify-end sm:items-center sm:justify-center bg-ink/45 p-0 sm:p-4"
+  class="hidden fixed inset-0 z-[80] flex flex-col justify-end sm:items-center sm:justify-center bg-black/55 p-0 sm:p-4"
   role="dialog"
   aria-modal="true"
   aria-labelledby="ecosystem-drawer-title"
@@ -52,18 +58,16 @@ const modules = [
 
   <aside
     id="ecosystem-drawer-panel"
-    class="w-full max-w-lg bg-paper bottom-sheet-panel rounded-t-2xl sm:rounded-xl max-h-[88dvh] flex flex-col overflow-hidden"
+    class="w-full max-w-lg bg-[var(--surface)] bottom-sheet-panel rounded-t-[26px] sm:rounded-[24px] max-h-[88dvh] flex flex-col overflow-hidden"
   >
-    <div class="w-10 h-1 bg-ink/25 rounded-full mx-auto mt-2.5 sm:hidden" aria-hidden="true"></div>
+    <div class="w-10 h-1 bg-[var(--border-soft)] rounded-full mx-auto mt-2.5 sm:hidden" aria-hidden="true"></div>
 
-    <div class="p-4 sm:p-5 hairline-b flex items-center justify-between gap-3">
-      <div>
-        <div class="flex items-center gap-2">
-          <span class="px-2 py-0.5 rounded-md border border-mustard bg-surface font-mono text-[10px] font-semibold uppercase tracking-wider text-mustard">
-            yusrb2-bridge-v1
-          </span>
-        </div>
-        <h2 id="ecosystem-drawer-title" class="text-lg font-bold tracking-tight mt-1">
+    <div class="px-4 sm:px-5 pt-3.5 pb-3 border-b border-[var(--border-soft)] flex items-start justify-between gap-3">
+      <div class="space-y-1">
+        <span class="vault-pill text-[10px] border border-[var(--border)] bg-[var(--sunbeam)] text-[var(--sunbeam-ink)]">
+          yusrb2-bridge-v1
+        </span>
+        <h2 id="ecosystem-drawer-title" class="font-display text-base sm:text-lg font-bold tracking-tight text-[var(--ink)]">
           Pindah Aplikasi Ekosistem
         </h2>
       </div>
@@ -72,42 +76,47 @@ const modules = [
         type="button"
         id="close-ecosystem-btn"
         aria-label="Tutup switcher ekosistem"
-        class="min-h-12 min-w-12 inline-flex items-center justify-center soft-border rounded-lg bg-surface hover:bg-paper cursor-pointer"
+        class="vault-key w-10 h-10 sm:w-9 sm:h-9 rounded-full bg-[var(--surface-soft)] text-[var(--ink)] inline-flex items-center justify-center shrink-0"
       >
-        <X class="w-4 h-4" />
+        <X class="w-4 h-4" strokeWidth={2.25} />
       </button>
     </div>
 
-    <div class="mx-4 mt-4 p-3 rounded-xl border border-riso-red bg-surface flex items-start gap-2.5 text-xs text-riso-red font-mono">
+    <div class="mx-4 mt-3.5 p-3 rounded-2xl border-[1.5px] border-[var(--border)] bg-[var(--blush)] text-[var(--blush-ink)] flex items-start gap-2.5 text-xs font-mono">
       <ShieldAlert class="w-4 h-4 shrink-0 mt-0.5" />
       <p>
         Berpindah ke aplikasi lain otomatis mengunci brankas Vaultomy dan menghapus kunci RAM seketika.
       </p>
     </div>
 
-    <nav class="p-4 space-y-2 overflow-y-auto flex-1" aria-label="Modul Ekosistem yusrb2">
+    <nav class="p-4 space-y-2.5 overflow-y-auto flex-1" aria-label="Modul Ekosistem yusrb2">
       {
         modules.map((mod) => (
           <a
             href={mod.url}
             data-ecosystem-link
             data-app-id={mod.id}
-            class="flex items-center justify-between gap-3 px-4 py-3 min-h-14 soft-border rounded-xl bg-paper hover:bg-surface transition-colors"
+            class="vault-well flex items-center justify-between gap-3 px-3.5 py-2.5 hover:brightness-98 transition-all no-underline"
           >
-            <div>
-              <p class="font-semibold text-sm text-ink">{mod.name}</p>
-              <p class="font-mono text-xs text-muted mt-0.5">{mod.role}</p>
+            <div class="min-w-0">
+              <div class="flex items-center gap-2">
+                <p class="font-display font-bold text-sm text-[var(--ink)]">{mod.name}</p>
+                <span class={`vault-pill text-[9px] border border-[var(--border-soft)] ${mod.pillClass}`}>
+                  {mod.id}
+                </span>
+              </div>
+              <p class="font-mono text-[11px] text-[var(--ink-muted)] mt-0.5 truncate">{mod.role}</p>
             </div>
-            <span class="min-h-12 min-w-12 inline-flex items-center justify-center rounded-lg soft-border bg-surface text-cobalt">
-              <ArrowUpRight class="w-4 h-4" />
+            <span class="vault-key w-10 h-10 rounded-full bg-[var(--surface)] text-[var(--accent-ink)] inline-flex items-center justify-center shrink-0">
+              <ArrowUpRight class="w-4 h-4" strokeWidth={2.2} />
             </span>
           </a>
         ))
       }
     </nav>
 
-    <div class="px-4 py-3 hairline-t bg-surface font-mono text-[11px] text-muted">
-      Metadata publik (<span class="text-ink font-semibold">yusrb2_vaultomy_meta</span>) hanya melaporkan jumlah entri, waktu cadangan terakhir, dan status kunci.
+    <div class="px-4 py-3 border-t border-[var(--border-soft)] bg-[var(--surface-soft)] font-mono text-[11px] text-[var(--ink-muted)]">
+      Metadata publik (<span class="text-[var(--ink)] font-bold">yusrb2_vaultomy_meta</span>) hanya melaporkan jumlah entri, waktu cadangan terakhir, dan status kunci.
     </div>
   </aside>
 </div>

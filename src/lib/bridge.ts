@@ -16,7 +16,7 @@ export const ECOSYSTEM_URLS: Record<EcosystemAppId, string> = {
   vaultomy: 'https://vaultomy.pages.dev',
   walletomy: 'https://walletomy.pages.dev',
   calctopsy: 'https://calctopsy.pages.dev',
-  'cornell-notes': 'https://cornell-notes.pages.dev',
+  'cornell-notes': 'https://cornelieu.pages.dev',
   lobotomi: 'https://lobotomi.pages.dev',
   poordrops: 'https://poordrops.pages.dev',
 };
@@ -45,22 +45,46 @@ function asString(value: unknown): string {
   return typeof value === 'string' ? value.trim() : '';
 }
 
+function extractBridgeTokenFromText(raw: string): string {
+  const trimmed = raw.trim();
+  if (!trimmed) return '';
+  if (trimmed.includes('bridge=')) {
+    try {
+      const url = new URL(trimmed);
+      const fromQuery = url.searchParams.get('bridge');
+      if (fromQuery) return fromQuery;
+      const hash = url.hash.startsWith('#') ? url.hash.slice(1) : url.hash;
+      for (const seg of hash.split('&')) {
+        if (seg.startsWith('bridge=')) {
+          return seg.slice('bridge='.length).trim();
+        }
+      }
+    } catch {
+      const idx = trimmed.indexOf('bridge=');
+      if (idx >= 0) {
+        return trimmed.slice(idx + 'bridge='.length).split('&')[0]?.trim() ?? '';
+      }
+    }
+  }
+  return trimmed;
+}
+
 export function decodeBridgePacket(
   encoded: string,
   fallbackSource?: EcosystemAppId
 ): PendingBridgeHandoff | null {
-  const trimmed = encoded.trim();
-  if (!trimmed) return null;
+  const token = extractBridgeTokenFromText(encoded);
+  if (!token) return null;
 
   let jsonText: string | null = null;
   try {
-    jsonText = LZString.decompressFromEncodedURIComponent(trimmed);
+    jsonText = LZString.decompressFromEncodedURIComponent(token);
   } catch {
     jsonText = null;
   }
 
-  if (!jsonText && trimmed.startsWith('{')) {
-    jsonText = trimmed;
+  if (!jsonText && token.startsWith('{')) {
+    jsonText = token;
   }
   if (!jsonText) return null;
 
@@ -69,14 +93,16 @@ export function decodeBridgePacket(
     const packetSource =
       normalizeAppId(asString(parsed.source)) ?? fallbackSource ?? 'yusrb2-os';
 
-    const payloadObj =
-      parsed.protocol === BRIDGE_PROTOCOL &&
+    const hasWrappedData =
+      (parsed.protocol === BRIDGE_PROTOCOL || parsed.v === 1) &&
       parsed.data &&
-      typeof parsed.data === 'object'
-        ? (parsed.data as Record<string, unknown>)
-        : parsed;
+      typeof parsed.data === 'object';
 
-    const action = asString(parsed.action);
+    const payloadObj = hasWrappedData
+      ? (parsed.data as Record<string, unknown>)
+      : parsed;
+
+    const action = asString(parsed.action) || asString(parsed.kind);
     const isWalletomy =
       packetSource === 'walletomy' ||
       action === 'save_pin_card' ||
@@ -105,9 +131,13 @@ export function decodeBridgePacket(
       };
     }
 
+    const itemsText = Array.isArray(payloadObj.items)
+      ? payloadObj.items.filter((x): x is string => typeof x === 'string').join('\n')
+      : '';
     const content =
       asString(payloadObj.content) ||
       asString(payloadObj.text) ||
+      itemsText ||
       asString(payloadObj.note) ||
       asString(payloadObj.secret);
 
@@ -158,19 +188,34 @@ export function captureIncomingBridgeFromUrl(urlStr?: string): {
   const params = parsedUrl.searchParams;
   const fromApp =
     normalizeAppId(params.get('source')) ?? normalizeAppId(params.get('from'));
-  const bridgeParam = params.get('bridge');
+  let bridgeParam = params.get('bridge');
+
+  const rawHash = parsedUrl.hash.startsWith('#')
+    ? parsedUrl.hash.slice(1)
+    : parsedUrl.hash;
+  let hashHadBridge = false;
+  if (!bridgeParam && rawHash) {
+    for (const seg of rawHash.split('&')) {
+      if (seg.startsWith('bridge=')) {
+        bridgeParam = seg.slice('bridge='.length).trim();
+        hashHadBridge = true;
+        break;
+      }
+    }
+  }
 
   let handoff: PendingBridgeHandoff | null = null;
   if (bridgeParam) {
     handoff = decodeBridgePacket(bridgeParam, fromApp ?? undefined);
   }
 
-  // Strip sensitive bridge payload from browser URL bar immediately
-  if (!urlStr && typeof window !== 'undefined' && (bridgeParam || params.has('source'))) {
+  // Strip sensitive bridge payload from browser URL/hash immediately
+  if (!urlStr && typeof window !== 'undefined' && (bridgeParam || params.has('source') || hashHadBridge)) {
     params.delete('bridge');
     params.delete('source');
     const cleanQuery = params.toString();
-    const cleanUrl = `${window.location.pathname}${cleanQuery ? `?${cleanQuery}` : ''}${window.location.hash}`;
+    const cleanHash = hashHadBridge ? '' : window.location.hash;
+    const cleanUrl = `${window.location.pathname}${cleanQuery ? `?${cleanQuery}` : ''}${cleanHash}`;
     window.history.replaceState({}, document.title, cleanUrl);
   }
 
@@ -187,20 +232,25 @@ export function buildPoorDropsTransferUrl(envelope: EncryptedVaultEnvelope): {
   const filename = `vaultomy-backup-${dateStamp}.vaultomy`;
 
   // Zero plaintext leak: transfer packet contains ONLY the AES-GCM encrypted envelope
-  const packet: BridgePacketV1 = {
+  // Uses yusrb2-os / PoorDrops compatible #bridge= payload structure
+  const packet = {
+    v: 1,
     protocol: BRIDGE_PROTOCOL,
     source: 'vaultomy',
     target: 'poordrops',
+    kind: 'transfer-text',
     action: 'transfer_backup',
-    createdAt: new Date().toISOString(),
+    ts: Date.now(),
     data: {
+      title: filename,
+      text: JSON.stringify(envelope),
       filename,
       envelope,
     },
   };
 
-  const compressedPacket = encodeBridgePacket(packet);
-  const url = `${ECOSYSTEM_URLS.poordrops}/?bridge=${compressedPacket}&source=vaultomy`;
+  const compressedPacket = LZString.compressToEncodedURIComponent(JSON.stringify(packet));
+  const url = `${ECOSYSTEM_URLS.poordrops}/#bridge=${compressedPacket}`;
 
   return {
     url,
@@ -216,7 +266,7 @@ export function parseIncomingBackupOrBridge(
   const trimmed = rawInput.trim();
   if (!trimmed) return null;
 
-  // 1. Direct JSON (.vaultomy file or BridgePacketV1 JSON)
+  // 1. Direct JSON (.vaultomy file or BridgePacket JSON)
   if (trimmed.startsWith('{')) {
     try {
       const parsed = JSON.parse(trimmed) as Record<string, unknown>;
@@ -224,13 +274,19 @@ export function parseIncomingBackupOrBridge(
         return parsed;
       }
       if (
-        parsed.protocol === BRIDGE_PROTOCOL &&
+        (parsed.protocol === BRIDGE_PROTOCOL || parsed.v === 1) &&
         parsed.data &&
         typeof parsed.data === 'object'
       ) {
-        const inner = (parsed.data as Record<string, unknown>).envelope;
-        if (isValidEncryptedEnvelope(inner)) {
-          return inner;
+        const dataObj = parsed.data as Record<string, unknown>;
+        if (isValidEncryptedEnvelope(dataObj.envelope)) {
+          return dataObj.envelope;
+        }
+        if (typeof dataObj.text === 'string' && dataObj.text.trim().startsWith('{')) {
+          const innerText = JSON.parse(dataObj.text) as unknown;
+          if (isValidEncryptedEnvelope(innerText)) {
+            return innerText;
+          }
         }
       }
     } catch {
@@ -238,25 +294,29 @@ export function parseIncomingBackupOrBridge(
     }
   }
 
-  // 2. LZ-String compressed packet (from PoorDrops or URL parameter)
+  // 2. LZ-String compressed packet (from PoorDrops #bridge= or ?bridge= URL)
   try {
-    const maybeUrl = trimmed.includes('bridge=')
-      ? new URL(trimmed).searchParams.get('bridge') ?? trimmed
-      : trimmed;
-    const decompressed = LZString.decompressFromEncodedURIComponent(maybeUrl);
+    const token = extractBridgeTokenFromText(trimmed);
+    const decompressed = LZString.decompressFromEncodedURIComponent(token);
     if (!decompressed) return null;
     const parsed = JSON.parse(decompressed) as Record<string, unknown>;
     if (isValidEncryptedEnvelope(parsed)) {
       return parsed;
     }
     if (
-      parsed.protocol === BRIDGE_PROTOCOL &&
+      (parsed.protocol === BRIDGE_PROTOCOL || parsed.v === 1) &&
       parsed.data &&
       typeof parsed.data === 'object'
     ) {
-      const inner = (parsed.data as Record<string, unknown>).envelope;
-      if (isValidEncryptedEnvelope(inner)) {
-        return inner;
+      const dataObj = parsed.data as Record<string, unknown>;
+      if (isValidEncryptedEnvelope(dataObj.envelope)) {
+        return dataObj.envelope;
+      }
+      if (typeof dataObj.text === 'string' && dataObj.text.trim().startsWith('{')) {
+        const innerText = JSON.parse(dataObj.text) as unknown;
+        if (isValidEncryptedEnvelope(innerText)) {
+          return innerText;
+        }
       }
     }
   } catch {

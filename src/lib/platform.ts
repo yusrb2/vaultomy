@@ -10,11 +10,17 @@ export function isNativeAndroid(): boolean {
   return Capacitor.isNativePlatform();
 }
 
-export async function initNativeStatusBar(): Promise<void> {
+export async function initNativeStatusBar(
+  theme: 'light' | 'dark' = 'light'
+): Promise<void> {
   if (!Capacitor.isNativePlatform()) return;
   try {
-    await StatusBar.setBackgroundColor({ color: '#F8F5EE' });
-    await StatusBar.setStyle({ style: Style.Light });
+    await StatusBar.setBackgroundColor({
+      color: theme === 'dark' ? '#14151C' : '#F3F2F8',
+    });
+    await StatusBar.setStyle({
+      style: theme === 'dark' ? Style.Dark : Style.Light,
+    });
   } catch {
     // Ignore on platforms where StatusBar customization is unsupported
   }

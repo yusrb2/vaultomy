@@ -13,17 +13,17 @@ import BottomSheetModal from "./BottomSheetModal.astro";
 >
   <div class="p-4 sm:p-5 space-y-5 overflow-y-auto">
     <div class="space-y-2.5">
-      <p class="font-mono text-xs uppercase tracking-wider text-ink">
+      <p class="font-mono text-xs font-bold uppercase tracking-wider text-[var(--ink)]">
         Ekspor Ciphertext (Tanpa Cloud)
       </p>
-      <p class="text-xs text-muted">
+      <p class="text-xs text-[var(--ink-muted)]">
         Hanya payload AES-GCM-256 terenkripsi yang dikirim. Tanpa master passphrase, file ini hanyalah deretan byte acak.
       </p>
       <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
         <button
           type="button"
           id="send-poordrops-btn"
-          class="min-h-12 px-4 rounded-xl bg-cobalt text-paper archive-border hover:bg-cobalt/90 font-mono text-xs uppercase tracking-wider inline-flex items-center justify-between gap-2 cursor-pointer"
+          class="vault-key min-h-12 px-4 rounded-full bg-[var(--accent)] text-white font-mono text-xs font-bold uppercase tracking-wider inline-flex items-center justify-between gap-2"
         >
           <span class="inline-flex items-center gap-2">
             <Share2 class="w-4 h-4" />
@@ -35,30 +35,30 @@ import BottomSheetModal from "./BottomSheetModal.astro";
         <button
           type="button"
           id="export-vault-file-btn"
-          class="min-h-12 px-4 rounded-xl soft-border bg-surface hover:bg-paper font-mono text-xs uppercase tracking-wider inline-flex items-center justify-center gap-2 cursor-pointer"
+          class="vault-key min-h-12 px-4 rounded-full bg-[var(--porcelain)] text-[var(--porcelain-ink)] font-mono text-xs font-bold uppercase tracking-wider inline-flex items-center justify-center gap-2"
         >
-          <Download class="w-4 h-4 text-cobalt" />
+          <Download class="w-4 h-4" />
           <span>Unduh / Share .vaultomy</span>
         </button>
       </div>
     </div>
 
-    <div class="pt-4 hairline-t space-y-2.5">
-      <p class="font-mono text-xs uppercase tracking-wider text-ink">
+    <div class="pt-4 border-t border-[var(--border-soft)] space-y-2.5">
+      <p class="font-mono text-xs font-bold uppercase tracking-wider text-[var(--ink)]">
         Impor Cadangan atau Paket yusrb2-bridge-v1
       </p>
       <textarea
         id="bridge-import-textarea"
         rows="3"
-        placeholder="Tempel string terkompresi dari PoorDrops / Walletomy / Lobotomi / Cornell Notes, atau pilih berkas .vaultomy..."
-        class="w-full p-3 rounded-xl soft-border bg-paper font-mono text-xs"
+        placeholder="Tempel link #bridge= / string terkompresi dari PoorDrops, Walletomy, Lobotomi, atau pilih berkas .vaultomy..."
+        class="vault-well w-full p-3 font-mono text-xs text-[var(--ink)]"
       ></textarea>
 
       <div class="flex flex-wrap items-center justify-between gap-2">
         <button
           type="button"
           id="modal-import-file-btn"
-          class="min-h-12 px-4 rounded-xl soft-border bg-paper hover:bg-surface font-mono text-xs uppercase tracking-wider inline-flex items-center gap-2 cursor-pointer"
+          class="vault-key min-h-12 px-4 rounded-full bg-[var(--surface-soft)] text-[var(--ink)] font-mono text-xs font-bold uppercase tracking-wider inline-flex items-center gap-2"
         >
           <Upload class="w-4 h-4" />
           <span>Pilih Berkas .vaultomy</span>
@@ -73,21 +73,21 @@ import BottomSheetModal from "./BottomSheetModal.astro";
         <button
           type="button"
           id="apply-bridge-string-btn"
-          class="min-h-12 px-5 rounded-xl soft-border bg-surface hover:bg-paper font-mono text-xs font-semibold uppercase tracking-wider cursor-pointer"
+          class="vault-key min-h-12 px-5 rounded-full bg-[var(--sunbeam)] text-[var(--sunbeam-ink)] font-mono text-xs font-bold uppercase tracking-wider"
         >
           Proses Paket
         </button>
       </div>
-      <p id="backup-bridge-feedback" class="hidden font-mono text-xs"></p>
+      <p id="backup-bridge-feedback" class="hidden font-mono text-xs font-bold"></p>
     </div>
 
-    <div class="pt-4 hairline-t space-y-2">
-      <p class="font-mono text-xs uppercase tracking-wider text-muted">
+    <div class="pt-4 border-t border-[var(--border-soft)] space-y-2">
+      <p class="font-mono text-xs uppercase tracking-wider text-[var(--ink-muted)]">
         Metadata Publik untuk yusrb2-os (yusrb2_vaultomy_meta)
       </p>
       <pre
         id="public-meta-preview"
-        class="p-3 rounded-xl soft-border bg-surface font-mono text-[11px] overflow-x-auto text-ink"
+        class="vault-well p-3 font-mono text-[11px] overflow-x-auto text-[var(--ink)]"
       ></pre>
     </div>
   </div>

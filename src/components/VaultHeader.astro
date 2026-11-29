@@ -1,79 +1,72 @@
 ---
-import { Lock, Unlock, KeyRound, HardDriveDownload, LayoutGrid, ArrowLeft, WifiOff } from "lucide-astro";
+import { Lock, KeyRound, HardDriveDownload, LayoutGrid, Sun, Moon } from "lucide-astro";
+import VaultomyLogo from "./VaultomyLogo.astro";
 ---
 
-<header class="hairline-b bg-paper sticky top-0 z-30">
-  <div class="max-w-5xl mx-auto px-4 sm:px-6 py-2.5 flex flex-wrap items-center justify-between gap-2">
-    <div class="flex items-center gap-2 sm:gap-3">
-      <a
-        href="https://yusrb2-os.pages.dev/?from=vaultomy"
-        data-ecosystem-link
-        data-app-id="yusrb2-os"
-        title="Kembali ke yusrb2-os (otomatis mengunci brankas)"
-        class="min-h-12 min-w-12 px-3 soft-border rounded-lg bg-surface hover:bg-paper inline-flex items-center gap-2 text-xs font-mono uppercase tracking-wider"
-      >
-        <ArrowLeft class="w-4 h-4 text-cobalt" />
-        <span class="hidden sm:inline">yusrb2-os</span>
-      </a>
-
-      <div class="flex items-center gap-2.5 pl-1">
-        <span class="inline-flex items-center justify-center w-10 h-10 rounded-lg bg-cobalt text-paper archive-border">
-          <Unlock class="w-4 h-4" />
-        </span>
-        <div>
-          <div class="flex items-center gap-2">
-            <span class="font-bold text-base tracking-tight leading-none">VAULTOMY</span>
-            <span class="hidden md:inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-surface soft-border font-mono text-[10px] text-muted">
-              <WifiOff class="w-3 h-3" />
-              <span>Offline · 0 Server</span>
-            </span>
-          </div>
-          <p class="font-mono text-[11px] text-muted mt-1">
-            Auto-lock <span id="autolock-timer" class="font-semibold text-ink">03:00</span>
-          </p>
-        </div>
+<header class="sticky top-0 z-30 pt-[max(0.65rem,env(safe-area-inset-top))] px-3.5 pb-1.5">
+  <div class="max-w-lg mx-auto rounded-full bg-[var(--surface)]/95 border-[1.5px] border-[var(--border)] shadow-[2.5px_2.5px_0px_var(--shadow)] px-3 py-1.5 flex items-center justify-between gap-2">
+    <div class="flex items-center gap-2 min-w-0">
+      <VaultomyLogo class="w-8 h-8 shrink-0" />
+      <div class="min-w-0">
+        <h1 class="font-display text-base sm:text-lg font-bold leading-none tracking-tight text-[var(--ink)] truncate">
+          Vaultomy
+        </h1>
+        <p class="mono-num text-[10px] text-[var(--ink-muted)] truncate mt-0.5">
+          Auto-lock <span id="autolock-timer" class="font-bold text-[var(--ink)]">03:00</span>
+        </p>
       </div>
     </div>
 
-    <div class="flex items-center gap-1.5 sm:gap-2">
+    <div class="flex items-center gap-1.5 shrink-0">
+      <button
+        type="button"
+        id="toggle-theme-workspace-btn"
+        aria-label="Ganti tema terang atau gelap"
+        title="Ganti tema"
+        class="vault-key w-10 h-10 sm:w-9 sm:h-9 rounded-full bg-[var(--surface-soft)] text-[var(--ink)] inline-flex items-center justify-center shrink-0"
+      >
+        <Sun class="w-4 h-4 hidden [html[data-theme='dark']_&]:block" strokeWidth={2.2} />
+        <Moon class="w-4 h-4 block [html[data-theme='dark']_&]:hidden" strokeWidth={2.2} />
+      </button>
+
       <button
         type="button"
         id="open-generator-btn"
-        class="min-h-12 min-w-12 px-3 soft-border rounded-lg bg-paper hover:bg-surface inline-flex items-center gap-2 text-xs font-mono uppercase tracking-wider cursor-pointer"
-        title="Generator Sandi, PIN, dan Passphrase"
+        aria-label="Generator Sandi & PIN"
+        title="Generator Sandi & PIN"
+        class="vault-key w-10 h-10 sm:w-9 sm:h-9 rounded-full bg-[var(--sunbeam)] text-[var(--sunbeam-ink)] inline-flex items-center justify-center shrink-0"
       >
-        <KeyRound class="w-4 h-4 text-cobalt" />
-        <span class="hidden sm:inline">Generator</span>
+        <KeyRound class="w-4 h-4" strokeWidth={2.2} />
       </button>
 
       <button
         type="button"
         id="open-backup-bridge-btn"
-        class="min-h-12 min-w-12 px-3 soft-border rounded-lg bg-paper hover:bg-surface inline-flex items-center gap-2 text-xs font-mono uppercase tracking-wider cursor-pointer"
-        title="Cadangan & Transfer PoorDrops"
+        aria-label="Cadangan & PoorDrops"
+        title="Cadangan & PoorDrops"
+        class="vault-key w-10 h-10 sm:w-9 sm:h-9 rounded-full bg-[var(--porcelain)] text-[var(--porcelain-ink)] inline-flex items-center justify-center shrink-0"
       >
-        <HardDriveDownload class="w-4 h-4 text-mustard" />
-        <span class="hidden md:inline">Cadangan</span>
+        <HardDriveDownload class="w-4 h-4" strokeWidth={2.2} />
       </button>
 
       <button
         type="button"
         id="open-ecosystem-btn"
-        class="min-h-12 min-w-12 px-3 soft-border rounded-lg bg-paper hover:bg-surface inline-flex items-center gap-2 text-xs font-mono uppercase tracking-wider cursor-pointer"
-        title="Pindah Aplikasi Ekosistem"
+        aria-label="Ekosistem yusrb2"
+        title="Ekosistem yusrb2"
+        class="vault-key w-10 h-10 sm:w-9 sm:h-9 rounded-full bg-[var(--accent-soft)] text-[var(--accent-ink)] inline-flex items-center justify-center shrink-0"
       >
-        <LayoutGrid class="w-4 h-4 text-cobalt" />
-        <span class="hidden md:inline">Ekosistem</span>
+        <LayoutGrid class="w-4 h-4" strokeWidth={2.2} />
       </button>
 
       <button
         type="button"
         id="lock-vault-btn"
-        class="min-h-12 min-w-12 px-3.5 rounded-lg border border-riso-red bg-riso-red text-paper hover:bg-riso-red/90 inline-flex items-center gap-2 text-xs font-mono font-semibold uppercase tracking-wider cursor-pointer"
         title="Kunci Brankas Sekarang (Ctrl+L)"
+        class="vault-key h-10 sm:h-9 px-3 rounded-full bg-[var(--blush)] text-[var(--blush-ink)] inline-flex items-center gap-1.5 text-xs font-bold shrink-0"
       >
-        <Lock class="w-4 h-4" />
-        <span>Kunci</span>
+        <Lock class="w-3.5 h-3.5" strokeWidth={2.3} />
+        <span class="hidden sm:inline">Kunci</span>
       </button>
     </div>
   </div>

@@ -1,81 +1,104 @@
 ---
-import { Lock, Eye, ArrowRight, Upload, LayoutGrid, ShieldAlert, WifiOff } from "lucide-astro";
+import { Eye, ArrowRight, Upload, LayoutGrid, ShieldAlert, WifiOff, Sun, Moon } from "lucide-astro";
+import VaultomyLogo from "./VaultomyLogo.astro";
 ---
 
 <section
   id="lock-screen"
-  class="flex-1 flex flex-col justify-between max-w-4xl w-full mx-auto px-4 sm:px-8 py-6 sm:py-10"
+  class="flex-1 flex flex-col justify-between"
 >
-  <header class="flex items-center justify-between gap-3 pb-4 hairline-b">
-    <div class="flex items-center gap-3">
-      <span class="inline-flex items-center justify-center w-10 h-10 rounded-lg bg-cobalt text-paper archive-border">
-        <Lock class="w-4 h-4" />
-      </span>
-      <div>
-        <div class="flex items-center gap-2">
-          <h1 class="text-lg font-bold tracking-tight leading-none">VAULTOMY</h1>
-          <span class="hidden sm:inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-surface soft-border font-mono text-[10px] text-muted">
-            <WifiOff class="w-3 h-3" />
-            <span>Offline · 0 Server</span>
-          </span>
+  <!-- Top Floating Pill Header -->
+  <header class="sticky top-0 z-30 pt-[max(0.65rem,env(safe-area-inset-top))] px-3.5 pb-2">
+    <div class="max-w-lg mx-auto rounded-full bg-[var(--surface)]/95 border-[1.5px] border-[var(--border)] shadow-[2.5px_2.5px_0px_var(--shadow)] px-3 py-1.5 flex items-center justify-between gap-2">
+      <div class="flex items-center gap-2 min-w-0">
+        <VaultomyLogo class="w-8 h-8 shrink-0" />
+        <div class="min-w-0">
+          <h1 class="font-display text-base sm:text-lg font-bold leading-none tracking-tight text-[var(--ink)] truncate">
+            Vaultomy
+          </h1>
+          <p class="mono-num text-[10px] text-[var(--ink-muted)] truncate mt-0.5">
+            Offline · 0 Server
+          </p>
         </div>
-        <p class="font-mono text-[11px] uppercase tracking-wider text-muted mt-1">
-          Arsip Lokal Terenkripsi
-        </p>
+      </div>
+
+      <div class="flex items-center gap-1.5 shrink-0">
+        <button
+          type="button"
+          id="toggle-theme-lock-btn"
+          aria-label="Ganti tema terang atau gelap"
+          class="vault-key w-10 h-10 sm:w-9 sm:h-9 rounded-full bg-[var(--surface-soft)] text-[var(--ink)] inline-flex items-center justify-center shrink-0"
+        >
+          <Sun class="w-4 h-4 hidden [html[data-theme='dark']_&]:block" strokeWidth={2.2} />
+          <Moon class="w-4 h-4 block [html[data-theme='dark']_&]:hidden" strokeWidth={2.2} />
+        </button>
+
+        <a
+          href="https://yusrb2-os.pages.dev/?from=vaultomy"
+          data-ecosystem-link
+          data-app-id="yusrb2-os"
+          class="vault-key h-10 sm:h-9 px-3 rounded-full bg-[var(--sunbeam)] text-[var(--sunbeam-ink)] inline-flex items-center gap-1.5 text-xs font-bold no-underline"
+        >
+          <LayoutGrid class="w-3.5 h-3.5" strokeWidth={2.2} />
+          <span>yusrb2-os</span>
+        </a>
       </div>
     </div>
-
-    <span
-      id="lock-status-pill"
-      class="px-2.5 py-1 rounded-lg border border-riso-red bg-surface text-riso-red font-mono text-xs font-semibold uppercase tracking-wider"
-    >
-      TERKUNCI
-    </span>
   </header>
 
-  <div class="my-auto py-8 sm:py-12 grid grid-cols-1 md:grid-cols-12 gap-8 items-start">
-    <div class="md:col-span-5 space-y-4">
-      <span class="inline-block px-2.5 py-1 rounded-md bg-surface soft-border font-mono text-[11px] uppercase tracking-wider text-cobalt font-semibold">
-        AES-GCM-256 · PBKDF2-310K
-      </span>
-      <h2 id="lock-headline" class="text-2xl sm:text-3xl font-bold tracking-tight leading-[1.15]">
-        Brankas terkunci. Masukkan sandi utama untuk buka.
-      </h2>
-      <p id="lock-subcopy" class="text-sm text-muted leading-relaxed">
-        Kunci enkripsi hanya hidup di RAM sesi ini. Tanpa akun, tanpa server cloud, dan tanpa email permintaan maaf tahunan berisi "kami menghargai privasi Anda".
-      </p>
+  <main class="max-w-lg w-full mx-auto px-3.5 sm:px-4 py-6 my-auto space-y-4">
+    <div class="vault-card p-5 sm:p-6 space-y-4">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <span
+          id="lock-status-pill"
+          class="vault-pill text-[10px] border border-[var(--border)] bg-[var(--blush)] text-[var(--blush-ink)]"
+        >
+          TERKUNCI
+        </span>
+        <span class="vault-pill text-[10px] border border-[var(--border-soft)] bg-[var(--surface-soft)] text-[var(--ink-muted)]">
+          <WifiOff class="w-3 h-3" />
+          <span>AES-GCM-256 · PBKDF2-310K</span>
+        </span>
+      </div>
+
+      <div class="space-y-1.5">
+        <h2 id="lock-headline" class="font-display text-2xl sm:text-3xl font-bold tracking-tight text-[var(--ink)] leading-tight">
+          Brankas terkunci. Masukkan sandi utama untuk buka.
+        </h2>
+        <p id="lock-subcopy" class="text-xs sm:text-sm text-[var(--ink-muted)] leading-relaxed">
+          Kunci enkripsi hanya hidup di RAM sesi ini. Tanpa akun, tanpa server cloud, dan tanpa surel "kami menghargai privasi Anda" setelah data bocor.
+        </p>
+      </div>
 
       <div
         id="lock-reason-banner"
-        class="hidden p-3 rounded-xl border border-riso-red bg-surface text-xs font-mono text-riso-red"
+        class="hidden p-3 rounded-2xl border-[1.5px] border-[var(--border)] bg-[var(--blush)] text-xs font-mono text-[var(--blush-ink)]"
         role="status"
       ></div>
-    </div>
 
-    <div class="md:col-span-7 archive-border rounded-xl bg-surface p-5 sm:p-7">
       <div
         id="lock-bridge-banner"
-        class="hidden mb-5 p-3.5 rounded-xl border border-mustard bg-paper flex items-start gap-3"
+        class="hidden p-3.5 rounded-2xl border-[1.5px] border-[var(--border)] bg-[var(--sunbeam)] text-[var(--sunbeam-ink)] flex items-start gap-2.5"
         role="status"
       >
-        <ShieldAlert class="w-4 h-4 text-mustard shrink-0 mt-0.5" />
+        <ShieldAlert class="w-4 h-4 shrink-0 mt-0.5" />
         <div class="text-xs leading-relaxed">
-          <p class="font-mono font-semibold uppercase tracking-wider text-mustard" id="lock-bridge-title">
+          <p class="font-mono font-bold uppercase tracking-wider" id="lock-bridge-title">
             KIRIMAN JEMBATAN MENUNGGU
           </p>
-          <p class="text-muted mt-0.5" id="lock-bridge-desc"></p>
+          <p class="mt-0.5 opacity-90" id="lock-bridge-desc"></p>
         </div>
       </div>
 
-      <form id="unlock-form" class="space-y-4" autocomplete="off">
+      <form id="unlock-form" class="space-y-3.5" autocomplete="off">
         <div>
           <label
             for="master-passphrase"
-            class="block font-mono text-xs uppercase tracking-wider text-ink mb-2"
+            class="block font-mono text-[11px] font-bold uppercase tracking-wider text-[var(--ink-muted)] mb-1.5"
           >
             Master Passphrase
           </label>
-          <div class="flex items-stretch soft-border rounded-xl bg-paper overflow-hidden">
+          <div class="vault-well flex items-stretch overflow-hidden">
             <input
               id="master-passphrase"
               name="passphrase"
@@ -84,23 +107,23 @@ import { Lock, Eye, ArrowRight, Upload, LayoutGrid, ShieldAlert, WifiOff } from 
               minlength="1"
               autocomplete="current-password"
               placeholder="Ketik sandi utama Anda..."
-              class="flex-1 min-h-12 px-3.5 bg-transparent font-mono text-sm text-ink placeholder:text-muted/60 focus:outline-none"
+              class="flex-1 min-h-12 px-3.5 bg-transparent font-mono text-sm text-[var(--ink)] placeholder:text-[var(--ink-muted)]/60 focus:outline-none"
             />
             <button
               type="button"
               id="toggle-master-visibility"
               aria-label="Tampilkan atau sembunyikan passphrase"
-              class="min-h-12 min-w-12 px-3 inline-flex items-center justify-center border-l border-border-soft text-ink hover:bg-surface cursor-pointer"
+              class="min-h-12 min-w-12 px-3 inline-flex items-center justify-center border-l border-[var(--border-soft)] text-[var(--ink)] hover:bg-[var(--surface)] cursor-pointer"
             >
               <Eye class="w-4 h-4" />
             </button>
           </div>
         </div>
 
-        <div id="setup-confirm-wrap" class="hidden">
+        <div id="setup-confirm-wrap" class="hidden space-y-1.5">
           <label
             for="master-passphrase-confirm"
-            class="block font-mono text-xs uppercase tracking-wider text-ink mb-2"
+            class="block font-mono text-[11px] font-bold uppercase tracking-wider text-[var(--ink-muted)]"
           >
             Konfirmasi Passphrase Baru
           </label>
@@ -110,59 +133,45 @@ import { Lock, Eye, ArrowRight, Upload, LayoutGrid, ShieldAlert, WifiOff } from 
             type="password"
             autocomplete="new-password"
             placeholder="Ulangi sandi utama untuk membuat brankas..."
-            class="w-full min-h-12 px-3.5 soft-border rounded-xl bg-paper font-mono text-sm text-ink placeholder:text-muted/60"
+            class="vault-well w-full min-h-12 px-3.5 font-mono text-sm text-[var(--ink)] placeholder:text-[var(--ink-muted)]/60"
           />
-          <p class="mt-2 text-xs text-muted">
+          <p class="text-[11px] text-[var(--ink-muted)]">
             Tidak ada tombol "Lupa Sandi". Bila passphrase hilang, brankas terenkripsi tidak dapat dipulihkan.
           </p>
         </div>
 
-        <p id="unlock-error" class="hidden text-xs font-mono text-riso-red" role="alert"></p>
+        <p id="unlock-error" class="hidden text-xs font-mono font-bold text-[var(--crimson)]" role="alert"></p>
 
         <button
           id="unlock-submit-btn"
           type="submit"
-          class="w-full min-h-12 px-5 rounded-xl bg-cobalt text-paper archive-border font-semibold text-sm inline-flex items-center justify-between hover:bg-cobalt/90 cursor-pointer disabled:opacity-50"
+          class="vault-key w-full min-h-12 px-5 rounded-full bg-[var(--accent)] text-white font-display font-bold text-sm inline-flex items-center justify-between disabled:opacity-50"
         >
           <span id="unlock-submit-label">Buka Brankas</span>
           <ArrowRight class="w-4 h-4" />
         </button>
       </form>
     </div>
-  </div>
 
-  <footer class="pt-4 hairline-t space-y-3">
-    <div class="flex flex-wrap items-center justify-between gap-2">
-      <div class="flex flex-wrap items-center gap-2">
-        <button
-          type="button"
-          id="lock-import-backup-btn"
-          class="min-h-12 px-4 soft-border rounded-xl bg-paper hover:bg-surface text-xs font-mono uppercase tracking-wider inline-flex items-center gap-2 cursor-pointer"
-        >
-          <Upload class="w-4 h-4" />
-          <span>Impor .vaultomy</span>
-        </button>
-        <input
-          id="lock-import-file-input"
-          type="file"
-          accept=".vaultomy,.json,application/json"
-          class="hidden"
-        />
-      </div>
-
-      <a
-        href="https://yusrb2-os.pages.dev/?from=vaultomy"
-        data-ecosystem-link
-        data-app-id="yusrb2-os"
-        class="min-h-12 px-4 soft-border rounded-xl bg-paper hover:bg-surface text-xs font-mono uppercase tracking-wider inline-flex items-center gap-2"
+    <div class="flex flex-wrap items-center justify-between gap-2 px-1">
+      <button
+        type="button"
+        id="lock-import-backup-btn"
+        class="vault-key min-h-11 px-4 rounded-full bg-[var(--surface)] text-[var(--ink)] text-xs font-bold inline-flex items-center gap-2"
       >
-        <LayoutGrid class="w-4 h-4 text-cobalt" />
-        <span>yusrb2-os</span>
-      </a>
-    </div>
+        <Upload class="w-3.5 h-3.5" />
+        <span>Impor .vaultomy</span>
+      </button>
+      <input
+        id="lock-import-file-input"
+        type="file"
+        accept=".vaultomy,.json,application/json"
+        class="hidden"
+      />
 
-    <p class="font-mono text-[11px] text-muted">
-      Disimpan lokal di perangkat ini. Cloud tidak diundang.
-    </p>
-  </footer>
+      <p class="font-mono text-[11px] text-[var(--ink-muted)]">
+        Disimpan lokal di perangkat ini. Cloud tidak diundang.
+      </p>
+    </div>
+  </main>
 </section>

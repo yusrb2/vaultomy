@@ -6,7 +6,7 @@ import EcosystemSwitcher from "../components/EcosystemSwitcher.astro";
 import EntryModal from "../components/EntryModal.astro";
 import GeneratorModal from "../components/GeneratorModal.astro";
 import BackupBridgeModal from "../components/BackupBridgeModal.astro";
-import { Plus, Search } from "lucide-astro";
+import { Plus, Search, Layers, KeyRound, CreditCard, FileText, WifiOff, ArrowLeft } from "lucide-astro";
 ---
 
 <Layout>
@@ -15,87 +15,139 @@ import { Plus, Search } from "lucide-astro";
   <section id="vault-workspace" class="hidden flex-1 flex flex-col">
     <VaultHeader />
 
-    <main class="flex-1 max-w-5xl w-full mx-auto px-4 sm:px-6 pt-5 pb-28 space-y-5">
-      <div class="grid grid-cols-1 lg:grid-cols-12 gap-3 items-stretch">
-        <div class="lg:col-span-8 flex flex-wrap gap-1.5" role="tablist" aria-label="Filter Kategori">
-          <button
-            type="button"
-            data-filter-tab="all"
-            class="filter-tab min-h-12 px-4 rounded-xl soft-border bg-cobalt text-paper text-xs font-mono uppercase tracking-wider cursor-pointer"
+    <main class="max-w-lg w-full mx-auto px-3.5 sm:px-4 pt-2 pb-[calc(6.5rem+env(safe-area-inset-bottom))] space-y-4 flex-1">
+      <section class="vault-card p-3.5 space-y-3">
+        <div class="flex items-center justify-between gap-2">
+          <span class="vault-pill text-[10px] border border-[var(--border)] bg-[var(--mint)] text-[var(--mint-ink)]">
+            <WifiOff class="w-3 h-3" />
+            <span>Offline · 0 Server</span>
+          </span>
+
+          <a
+            href="https://yusrb2-os.pages.dev/?from=vaultomy"
+            data-ecosystem-link
+            data-app-id="yusrb2-os"
+            class="vault-pill text-[10px] border border-[var(--border-soft)] bg-[var(--surface-soft)] text-[var(--ink)] hover:brightness-95 no-underline"
           >
-            Semua (<span data-count="all">0</span>)
-          </button>
-          <button
-            type="button"
-            data-filter-tab="login"
-            class="filter-tab min-h-12 px-4 rounded-xl soft-border bg-paper text-ink hover:bg-surface text-xs font-mono uppercase tracking-wider cursor-pointer"
-          >
-            Login (<span data-count="login">0</span>)
-          </button>
-          <button
-            type="button"
-            data-filter-tab="pin_card"
-            class="filter-tab min-h-12 px-4 rounded-xl soft-border bg-paper text-ink hover:bg-surface text-xs font-mono uppercase tracking-wider cursor-pointer"
-          >
-            PIN &amp; Kartu (<span data-count="pin_card">0</span>)
-          </button>
-          <button
-            type="button"
-            data-filter-tab="recovery_note"
-            class="filter-tab min-h-12 px-4 rounded-xl soft-border bg-paper text-ink hover:bg-surface text-xs font-mono uppercase tracking-wider cursor-pointer"
-          >
-            Recovery / Catatan (<span data-count="recovery_note">0</span>)
-          </button>
+            <ArrowLeft class="w-3 h-3" />
+            <span>yusrb2-os</span>
+          </a>
         </div>
 
-        <div class="lg:col-span-4 flex items-stretch gap-2">
-          <div class="flex-1 flex items-center soft-border rounded-xl bg-surface px-3">
-            <Search class="w-4 h-4 text-muted shrink-0" />
+        <div class="flex items-stretch gap-2">
+          <div class="vault-well flex-1 flex items-center px-3">
+            <Search class="w-4 h-4 text-[var(--ink-muted)] shrink-0" />
             <input
               id="vault-search-input"
               type="search"
               placeholder="Cari entri (/)..."
-              class="w-full min-h-12 px-2.5 bg-transparent font-mono text-sm text-ink placeholder:text-muted/70 focus:outline-none"
+              class="w-full min-h-11 px-2.5 bg-transparent font-mono text-sm text-[var(--ink)] placeholder:text-[var(--ink-muted)]/70 focus:outline-none"
             />
           </div>
           <button
             type="button"
             id="add-entry-btn"
-            class="hidden sm:inline-flex min-h-12 min-w-12 px-4 rounded-xl bg-cobalt text-paper archive-border hover:bg-cobalt/90 font-semibold text-xs font-mono uppercase tracking-wider items-center gap-2 shrink-0 cursor-pointer"
+            class="hidden sm:inline-flex vault-key min-h-11 px-4 rounded-2xl bg-[var(--accent)] text-white font-display font-bold text-xs items-center gap-1.5 shrink-0"
           >
             <Plus class="w-4 h-4" />
-            <span>Simpan Rahasia</span>
+            <span>Simpan</span>
           </button>
         </div>
-      </div>
+      </section>
 
-      <div id="vault-empty-state" class="hidden archive-border rounded-xl bg-surface p-7 sm:p-10 text-left">
-        <p class="font-mono text-xs uppercase tracking-widest text-cobalt font-semibold">ARSIP KOSONG</p>
-        <h2 class="text-xl font-bold tracking-tight mt-2">
+      <div id="vault-empty-state" class="hidden vault-card p-6 sm:p-7 text-left space-y-2">
+        <span class="vault-pill text-[10px] border border-[var(--border)] bg-[var(--accent-soft)] text-[var(--accent-ink)]">
+          ARSIP KOSONG
+        </span>
+        <h2 class="font-display text-xl font-bold tracking-tight text-[var(--ink)]">
           Belum ada rahasia di sini. Aman, tidak ada yang bisa bocor kalau memang kosong.
         </h2>
-        <p class="text-sm text-muted mt-1.5 max-w-xl">
-          Ketuk tombol <strong class="text-ink">+ Simpan Rahasia</strong> untuk menyimpan login, PIN kartu Walletomy, kode pemulihan 2FA, atau catatan rahasia.
+        <p class="text-xs sm:text-sm text-[var(--ink-muted)] leading-relaxed">
+          Ketuk tombol <strong class="text-[var(--ink)]">+ Simpan Rahasia</strong> untuk menyimpan login, PIN kartu Walletomy, kode pemulihan 2FA, atau catatan rahasia.
         </p>
       </div>
 
-      <div id="vault-entries-list" class="space-y-3"></div>
+      <div id="vault-entries-list" class="space-y-3.5"></div>
 
-      <footer class="pt-4 hairline-t font-mono text-[11px] text-muted">
+      <footer class="pt-2 text-center font-mono text-[11px] text-[var(--ink-muted)]">
         Disimpan lokal di perangkat ini. Cloud tidak diundang.
       </footer>
     </main>
 
-    <!-- Thumb-friendly Floating Action Button -->
+    <!-- Thumb-friendly Floating Action Button above bottom dock -->
     <button
       type="button"
       id="fab-add-entry-btn"
-      class="fab-safe fixed right-4 sm:right-6 z-40 min-h-14 min-w-14 px-5 rounded-xl bg-cobalt text-paper archive-border hover:bg-cobalt/90 font-semibold text-sm inline-flex items-center gap-2 cursor-pointer"
+      class="fab-dock-safe fixed right-4 sm:right-6 z-40 vault-key min-h-12 min-w-12 px-4 rounded-full bg-[var(--accent)] text-white font-display font-bold text-sm inline-flex items-center gap-1.5"
       aria-label="Simpan Rahasia Baru"
     >
-      <Plus class="w-5 h-5" />
+      <Plus class="w-4 h-4" strokeWidth={2.5} />
       <span>Simpan Rahasia</span>
     </button>
+
+    <!-- Floating Dark Pill Bottom Navigation Dock (yusrb2 pattern) -->
+    <nav
+      aria-label="Kategori Brankas"
+      class="fixed bottom-[max(0.75rem,env(safe-area-inset-bottom))] inset-x-0 z-40 px-3.5 pointer-events-none"
+    >
+      <div
+        role="tablist"
+        aria-label="Filter Kategori"
+        class="max-w-[440px] mx-auto rounded-full bg-[var(--nav-bg)] text-white p-1.5 border-[1.5px] border-[var(--border)] shadow-[0_14px_30px_-8px_rgba(20,21,28,0.42)] grid grid-cols-4 gap-1 pointer-events-auto"
+      >
+        <button
+          type="button"
+          data-filter-tab="all"
+          data-active-class="bg-[var(--accent-soft)] text-[var(--accent-ink)]"
+          class="filter-tab vault-btn relative flex flex-col items-center justify-center gap-0.5 py-2 px-1 rounded-full min-h-[48px] bg-[var(--accent-soft)] text-[var(--accent-ink)]"
+        >
+          <div class="relative">
+            <Layers class="w-[18px] h-[18px]" strokeWidth={2.25} />
+            <span data-count="all" class="absolute -top-1.5 -right-3 min-w-[16px] h-[16px] px-1 rounded-full bg-[var(--surface)] text-[var(--ink)] font-mono text-[9px] font-bold leading-none flex items-center justify-center border border-[var(--border)]">0</span>
+          </div>
+          <span class="text-[10px] font-bold tracking-tight leading-none">Semua</span>
+        </button>
+
+        <button
+          type="button"
+          data-filter-tab="login"
+          data-active-class="bg-[var(--porcelain)] text-[var(--porcelain-ink)]"
+          class="filter-tab vault-btn relative flex flex-col items-center justify-center gap-0.5 py-2 px-1 rounded-full min-h-[48px] bg-transparent text-white/75 hover:text-white hover:bg-white/10"
+        >
+          <div class="relative">
+            <KeyRound class="w-[18px] h-[18px]" strokeWidth={2.25} />
+            <span data-count="login" class="absolute -top-1.5 -right-3 min-w-[16px] h-[16px] px-1 rounded-full bg-[var(--surface)] text-[var(--ink)] font-mono text-[9px] font-bold leading-none flex items-center justify-center border border-[var(--border)]">0</span>
+          </div>
+          <span class="text-[10px] font-bold tracking-tight leading-none">Login</span>
+        </button>
+
+        <button
+          type="button"
+          data-filter-tab="pin_card"
+          data-active-class="bg-[var(--sunbeam)] text-[var(--sunbeam-ink)]"
+          class="filter-tab vault-btn relative flex flex-col items-center justify-center gap-0.5 py-2 px-1 rounded-full min-h-[48px] bg-transparent text-white/75 hover:text-white hover:bg-white/10"
+        >
+          <div class="relative">
+            <CreditCard class="w-[18px] h-[18px]" strokeWidth={2.25} />
+            <span data-count="pin_card" class="absolute -top-1.5 -right-3 min-w-[16px] h-[16px] px-1 rounded-full bg-[var(--surface)] text-[var(--ink)] font-mono text-[9px] font-bold leading-none flex items-center justify-center border border-[var(--border)]">0</span>
+          </div>
+          <span class="text-[10px] font-bold tracking-tight leading-none">PIN</span>
+        </button>
+
+        <button
+          type="button"
+          data-filter-tab="recovery_note"
+          data-active-class="bg-[var(--mint)] text-[var(--mint-ink)]"
+          class="filter-tab vault-btn relative flex flex-col items-center justify-center gap-0.5 py-2 px-1 rounded-full min-h-[48px] bg-transparent text-white/75 hover:text-white hover:bg-white/10"
+        >
+          <div class="relative">
+            <FileText class="w-[18px] h-[18px]" strokeWidth={2.25} />
+            <span data-count="recovery_note" class="absolute -top-1.5 -right-3 min-w-[16px] h-[16px] px-1 rounded-full bg-[var(--surface)] text-[var(--ink)] font-mono text-[9px] font-bold leading-none flex items-center justify-center border border-[var(--border)]">0</span>
+          </div>
+          <span class="text-[10px] font-bold tracking-tight leading-none">Arsip</span>
+        </button>
+      </div>
+    </nav>
   </section>
 
   <EcosystemSwitcher />
@@ -105,7 +157,7 @@ import { Plus, Search } from "lucide-astro";
 
   <div
     id="clipboard-toast"
-    class="hidden fixed bottom-20 sm:bottom-5 right-4 left-4 sm:left-auto sm:w-96 z-50 archive-border rounded-xl bg-ink text-paper p-3.5"
+    class="hidden fixed bottom-[calc(5.5rem+env(safe-area-inset-bottom))] left-4 right-4 sm:left-1/2 sm:-translate-x-1/2 sm:w-96 z-50 rounded-2xl border-[1.5px] border-[var(--border)] shadow-[2.5px_2.5px_0px_var(--shadow)] bg-[var(--nav-bg)] text-white p-3.5"
     role="status"
     aria-live="polite"
   >
@@ -113,10 +165,10 @@ import { Plus, Search } from "lucide-astro";
       <span id="clipboard-toast-text" class="font-mono text-xs">
         Tersalin! Jejak clipboard otomatis dihapus dalam 20d.
       </span>
-      <span class="w-2.5 h-2.5 rounded-full bg-riso-green shrink-0"></span>
+      <span class="w-2.5 h-2.5 rounded-full bg-[var(--mint)] shrink-0"></span>
     </div>
-    <div class="mt-2 h-1.5 w-full rounded-full bg-paper/20 overflow-hidden">
-      <div id="clipboard-toast-bar" class="h-full bg-riso-green w-full"></div>
+    <div class="mt-2 h-1.5 w-full rounded-full bg-white/20 overflow-hidden">
+      <div id="clipboard-toast-bar" class="h-full bg-[var(--mint)] w-full"></div>
     </div>
   </div>
 </Layout>
