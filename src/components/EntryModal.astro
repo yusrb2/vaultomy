@@ -7,14 +7,13 @@ import BottomSheetModal from "./BottomSheetModal.astro";
   id="entry-modal"
   panelId="entry-modal-panel"
   titleId="entry-modal-title"
-  kicker="ARSIP TERENKRIPSI"
   title="Tambah Entri Baru"
   closeBtnId="close-entry-modal-btn"
 >
   <span
     slot="badge"
     id="entry-source-badge"
-    class="hidden vault-pill text-[10px] border border-[var(--border)] bg-[var(--sunbeam)] text-[var(--sunbeam-ink)]"
+    class="hidden vault-pill text-[10px] border border-[var(--mustard)] bg-[var(--mustard-soft)] text-[var(--mustard-ink)]"
   ></span>
 
   <form id="entry-form" class="p-4 sm:p-5 space-y-4 overflow-y-auto" autocomplete="off">
@@ -22,35 +21,39 @@ import BottomSheetModal from "./BottomSheetModal.astro";
     <input type="hidden" id="entry-source-app-input" value="" />
 
     <div>
-      <label class="block font-mono text-[11px] font-bold uppercase tracking-wider text-[var(--ink-muted)] mb-2">
+      <label data-i18n="entry.categoryLabel" class="block font-mono text-[11px] font-bold uppercase tracking-wider text-[var(--ink-muted)] mb-2">
         Template Kategori
       </label>
       <div class="grid grid-cols-2 sm:grid-cols-4 gap-1.5" id="entry-type-selector">
         <button
           type="button"
           data-entry-type="login"
-          class="entry-type-btn vault-btn min-h-11 px-2 rounded-xl border-[1.5px] border-[var(--border)] bg-[var(--accent)] text-white font-mono text-xs font-bold uppercase tracking-wider"
+          data-i18n="tabs.login"
+          class="entry-type-btn vault-btn min-h-12 px-2 rounded-xl border-[1.5px] border-[var(--border)] bg-[var(--accent)] text-white font-mono text-xs font-bold uppercase tracking-wider"
         >
           Login
         </button>
         <button
           type="button"
           data-entry-type="pin_card"
-          class="entry-type-btn vault-btn min-h-11 px-2 rounded-xl border-[1.5px] border-[var(--border-soft)] bg-[var(--surface-soft)] text-[var(--ink)] font-mono text-xs font-bold uppercase tracking-wider"
+          data-i18n="entry.typePinCard"
+          class="entry-type-btn vault-btn min-h-12 px-2 rounded-xl border-[1.5px] border-[var(--border-soft)] bg-[var(--surface-soft)] text-[var(--ink)] font-mono text-xs font-bold uppercase tracking-wider"
         >
           PIN &amp; Kartu
         </button>
         <button
           type="button"
           data-entry-type="recovery_codes"
-          class="entry-type-btn vault-btn min-h-11 px-2 rounded-xl border-[1.5px] border-[var(--border-soft)] bg-[var(--surface-soft)] text-[var(--ink)] font-mono text-xs font-bold uppercase tracking-wider"
+          data-i18n="entry.typeRecovery"
+          class="entry-type-btn vault-btn min-h-12 px-2 rounded-xl border-[1.5px] border-[var(--border-soft)] bg-[var(--surface-soft)] text-[var(--ink)] font-mono text-xs font-bold uppercase tracking-wider"
         >
           2FA Codes
         </button>
         <button
           type="button"
           data-entry-type="secret_note"
-          class="entry-type-btn vault-btn min-h-11 px-2 rounded-xl border-[1.5px] border-[var(--border-soft)] bg-[var(--surface-soft)] text-[var(--ink)] font-mono text-xs font-bold uppercase tracking-wider"
+          data-i18n="entry.typeNote"
+          class="entry-type-btn vault-btn min-h-12 px-2 rounded-xl border-[1.5px] border-[var(--border-soft)] bg-[var(--surface-soft)] text-[var(--ink)] font-mono text-xs font-bold uppercase tracking-wider"
         >
           Catatan
         </button>
@@ -59,7 +62,7 @@ import BottomSheetModal from "./BottomSheetModal.astro";
     </div>
 
     <div>
-      <label for="entry-title-input" class="block font-mono text-[11px] font-bold uppercase tracking-wider text-[var(--ink-muted)] mb-1.5">
+      <label for="entry-title-input" data-i18n="entry.titleLabel" class="block font-mono text-[11px] font-bold uppercase tracking-wider text-[var(--ink-muted)] mb-1.5">
         Judul / Nama Layanan
       </label>
       <input
@@ -67,6 +70,7 @@ import BottomSheetModal from "./BottomSheetModal.astro";
         type="text"
         required
         placeholder="Mis. Email Utama, BCA Debit, GitHub 2FA..."
+        data-i18n-placeholder="entry.titlePlaceholder"
         class="vault-well w-full min-h-12 px-3.5 font-sans text-sm text-[var(--ink)]"
       />
     </div>
@@ -74,7 +78,7 @@ import BottomSheetModal from "./BottomSheetModal.astro";
     <!-- LOGIN FIELDS -->
     <div id="fields-login" class="space-y-3">
       <div>
-        <label for="login-username-input" class="block font-mono text-[11px] font-bold uppercase tracking-wider text-[var(--ink-muted)] mb-1.5">
+        <label for="login-username-input" data-i18n="entry.usernameLabel" class="block font-mono text-[11px] font-bold uppercase tracking-wider text-[var(--ink-muted)] mb-1.5">
           Username / Email
         </label>
         <input
@@ -86,29 +90,30 @@ import BottomSheetModal from "./BottomSheetModal.astro";
       </div>
 
       <div>
-        <label for="login-password-input" class="block font-mono text-[11px] font-bold uppercase tracking-wider text-[var(--ink-muted)] mb-1.5">
+        <label for="login-password-input" data-i18n="entry.passwordLabel" class="block font-mono text-[11px] font-bold uppercase tracking-wider text-[var(--ink-muted)] mb-1.5">
           Password
         </label>
         <div class="flex items-stretch gap-2">
           <input
             id="login-password-input"
             type="text"
-            placeholder="Kata sandi terenkripsi..."
+            placeholder="Kata sandi..."
+            data-i18n-placeholder="entry.passwordPlaceholder"
             class="vault-well flex-1 min-h-12 px-3.5 font-mono text-sm text-[var(--ink)]"
           />
           <button
             type="button"
             id="entry-generate-password-btn"
-            class="vault-key min-h-12 min-w-12 px-3 rounded-xl bg-[var(--sunbeam)] text-[var(--sunbeam-ink)] font-mono text-xs font-bold uppercase tracking-wider inline-flex items-center gap-1.5"
+            class="vault-key min-h-12 min-w-12 px-3 rounded-xl bg-[var(--mustard-soft)] text-[var(--mustard-ink)] font-mono text-xs font-bold uppercase tracking-wider inline-flex items-center gap-1.5"
           >
             <KeyRound class="w-4 h-4" />
-            <span>Generate</span>
+            <span data-i18n="entry.generateBtn">Buat</span>
           </button>
         </div>
       </div>
 
       <div>
-        <label for="login-url-input" class="block font-mono text-[11px] font-bold uppercase tracking-wider text-[var(--ink-muted)] mb-1.5">
+        <label for="login-url-input" data-i18n="entry.urlLabel" class="block font-mono text-[11px] font-bold uppercase tracking-wider text-[var(--ink-muted)] mb-1.5">
           URL (Opsional)
         </label>
         <input
@@ -123,31 +128,33 @@ import BottomSheetModal from "./BottomSheetModal.astro";
     <!-- PIN & CARD FIELDS -->
     <div id="fields-pin_card" class="hidden space-y-3">
       <div>
-        <label for="pincard-issuer-input" class="block font-mono text-[11px] font-bold uppercase tracking-wider text-[var(--ink-muted)] mb-1.5">
+        <label for="pincard-issuer-input" data-i18n="entry.issuerLabel" class="block font-mono text-[11px] font-bold uppercase tracking-wider text-[var(--ink-muted)] mb-1.5">
           Bank / Penerbit / Perangkat
         </label>
         <input
           id="pincard-issuer-input"
           type="text"
           placeholder="Mis. Mandiri, Jenius, Brankas Fisik"
+          data-i18n-placeholder="entry.issuerPlaceholder"
           class="vault-well w-full min-h-12 px-3.5 font-sans text-sm text-[var(--ink)]"
         />
       </div>
 
       <div>
-        <label for="pincard-number-input" class="block font-mono text-[11px] font-bold uppercase tracking-wider text-[var(--ink-muted)] mb-1.5">
+        <label for="pincard-number-input" data-i18n="entry.accountLabel" class="block font-mono text-[11px] font-bold uppercase tracking-wider text-[var(--ink-muted)] mb-1.5">
           Nomor Kartu / Rekening
         </label>
         <input
           id="pincard-number-input"
           type="text"
           placeholder="4 digit akhir atau nomor rekening"
+          data-i18n-placeholder="entry.accountPlaceholder"
           class="vault-well w-full min-h-12 px-3.5 font-mono text-sm text-[var(--ink)]"
         />
       </div>
 
       <div>
-        <label for="pincard-pin-input" class="block font-mono text-[11px] font-bold uppercase tracking-wider text-[var(--ink-muted)] mb-1.5">
+        <label for="pincard-pin-input" data-i18n="entry.pinLabel" class="block font-mono text-[11px] font-bold uppercase tracking-wider text-[var(--ink-muted)] mb-1.5">
           PIN (4–8 Digit)
         </label>
         <div class="flex items-stretch gap-2">
@@ -157,15 +164,16 @@ import BottomSheetModal from "./BottomSheetModal.astro";
             inputmode="numeric"
             pattern="[0-9]{4,8}"
             placeholder="6 digit PIN"
+            data-i18n-placeholder="entry.pinPlaceholder"
             class="vault-well flex-1 min-h-12 px-3.5 font-mono text-sm tracking-widest text-[var(--ink)]"
           />
           <button
             type="button"
             id="entry-generate-pin-btn"
-            class="vault-key min-h-12 min-w-12 px-3 rounded-xl bg-[var(--sunbeam)] text-[var(--sunbeam-ink)] font-mono text-xs font-bold uppercase tracking-wider inline-flex items-center gap-1.5"
+            class="vault-key min-h-12 min-w-12 px-3 rounded-xl bg-[var(--mustard-soft)] text-[var(--mustard-ink)] font-mono text-xs font-bold uppercase tracking-wider inline-flex items-center gap-1.5"
           >
             <KeyRound class="w-4 h-4" />
-            <span>PIN 6D</span>
+            <span>PIN</span>
           </button>
         </div>
       </div>
@@ -174,7 +182,7 @@ import BottomSheetModal from "./BottomSheetModal.astro";
     <!-- 2FA RECOVERY CODES FIELDS -->
     <div id="fields-recovery_codes" class="hidden space-y-3">
       <div>
-        <label for="recovery-service-input" class="block font-mono text-[11px] font-bold uppercase tracking-wider text-[var(--ink-muted)] mb-1.5">
+        <label for="recovery-service-input" data-i18n="entry.serviceLabel" class="block font-mono text-[11px] font-bold uppercase tracking-wider text-[var(--ink-muted)] mb-1.5">
           Layanan 2FA
         </label>
         <input
@@ -186,7 +194,7 @@ import BottomSheetModal from "./BottomSheetModal.astro";
       </div>
 
       <div>
-        <label for="recovery-codes-textarea" class="block font-mono text-[11px] font-bold uppercase tracking-wider text-[var(--ink-muted)] mb-1.5">
+        <label for="recovery-codes-textarea" data-i18n="entry.codesLabel" class="block font-mono text-[11px] font-bold uppercase tracking-wider text-[var(--ink-muted)] mb-1.5">
           Daftar Kode Pemulihan (1 kode per baris)
         </label>
         <textarea
@@ -202,32 +210,34 @@ import BottomSheetModal from "./BottomSheetModal.astro";
     <div id="fields-secret_note" class="hidden space-y-3">
       <div
         id="note-quarantine-info"
-        class="hidden p-3 rounded-2xl border-[1.5px] border-[var(--border)] bg-[var(--sunbeam)] text-[var(--sunbeam-ink)] flex items-start gap-2.5 text-xs font-mono"
+        class="hidden p-3 rounded-xl border border-[var(--mustard)] bg-[var(--mustard-soft)] text-[var(--mustard-ink)] flex items-start gap-2.5 text-xs font-mono"
       >
         <ShieldAlert class="w-4 h-4 shrink-0 mt-0.5" />
         <p id="note-quarantine-text"></p>
       </div>
       <div>
-        <label for="secret-note-textarea" class="block font-mono text-[11px] font-bold uppercase tracking-wider text-[var(--ink-muted)] mb-1.5">
-          Isi Catatan Rahasia Terenkripsi
+        <label for="secret-note-textarea" data-i18n="entry.noteLabel" class="block font-mono text-[11px] font-bold uppercase tracking-wider text-[var(--ink-muted)] mb-1.5">
+          Isi Catatan Rahasia
         </label>
         <textarea
           id="secret-note-textarea"
           rows="6"
           placeholder="Seed phrase, kunci lisensi, atau catatan sensitif..."
+          data-i18n-placeholder="entry.notePlaceholder"
           class="vault-well w-full p-3.5 font-mono text-sm leading-relaxed text-[var(--ink)]"
         ></textarea>
       </div>
     </div>
 
     <div>
-      <label for="entry-notes-input" class="block font-mono text-[11px] font-bold uppercase tracking-wider text-[var(--ink-muted)] mb-1.5">
+      <label for="entry-notes-input" data-i18n="entry.extraNotesLabel" class="block font-mono text-[11px] font-bold uppercase tracking-wider text-[var(--ink-muted)] mb-1.5">
         Catatan Tambahan (Opsional)
       </label>
       <input
         id="entry-notes-input"
         type="text"
         placeholder="Konteks singkat..."
+        data-i18n-placeholder="entry.extraNotesPlaceholder"
         class="vault-well w-full min-h-12 px-3.5 font-sans text-sm text-[var(--ink)]"
       />
     </div>
@@ -238,6 +248,7 @@ import BottomSheetModal from "./BottomSheetModal.astro";
       <button
         type="button"
         id="cancel-entry-modal-btn"
+        data-i18n="common.cancel"
         class="vault-key min-h-12 px-4 rounded-full bg-[var(--surface-soft)] text-[var(--ink)] font-mono text-xs font-bold uppercase tracking-wider"
       >
         Batal
@@ -245,9 +256,10 @@ import BottomSheetModal from "./BottomSheetModal.astro";
       <button
         type="submit"
         id="save-entry-btn"
+        data-i18n="entry.saveBtn"
         class="vault-key min-h-12 px-6 rounded-full bg-[var(--accent)] text-white font-display font-bold text-sm"
       >
-        Simpan Terenkripsi
+        Simpan
       </button>
     </div>
   </form>

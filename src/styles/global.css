@@ -8,57 +8,63 @@
 
 :root,
 [data-theme="light"] {
-  --canvas: #F3F2F8;
-  --surface: #FCFBF8;
-  --surface-soft: #EAE8F1;
-  --border: #1E202B;
-  --border-soft: #D3CFE0;
-  --shadow: #1E202B;
-  --ink: #1E202B;
-  --ink-muted: #5C5F73;
-  --nav-bg: #1E202B;
+  --canvas: #F8F5EE;
+  --surface: #FFFFFF;
+  --surface-soft: #EFECE2;
+  --border: #1C1917;
+  --border-soft: #D6D1C4;
+  --ink: #1C1917;
+  --ink-muted: #57534E;
+  --nav-bg: #1C1917;
 
-  --accent: #3942A8;
-  --accent-soft: #D9DDFC;
-  --accent-ink: #272E7A;
+  --accent: #1D4ED8;
+  --accent-soft: #DBEAFE;
+  --accent-ink: #1E3A8A;
 
-  --sunbeam: #FAF0BE;
-  --sunbeam-ink: #5A4909;
-  --mint: #C9E8D7;
-  --mint-ink: #164A32;
-  --porcelain: #CBE7F5;
-  --porcelain-ink: #184963;
-  --blush: #FAD6D1;
-  --blush-ink: #8E1F1A;
-  --crimson: #C9332B;
+  --mustard: #D97706;
+  --mustard-soft: #FEF3C7;
+  --mustard-ink: #92400E;
+
+  --mint: #DCFCE7;
+  --mint-ink: #15803D;
+
+  --porcelain: #E0F2FE;
+  --porcelain-ink: #0369A1;
+
+  --blush: #FEE2E2;
+  --blush-ink: #DC2626;
+  --crimson: #DC2626;
 
   color-scheme: light;
 }
 
 [data-theme="dark"] {
-  --canvas: #14151C;
-  --surface: #1D1F29;
-  --surface-soft: #262936;
-  --border: #464B61;
-  --border-soft: #313547;
-  --shadow: #090A0F;
-  --ink: #EFEFF6;
-  --ink-muted: #A3A7BA;
-  --nav-bg: #101118;
+  --canvas: #161412;
+  --surface: #1F1C19;
+  --surface-soft: #292521;
+  --border: #44403C;
+  --border-soft: #332E2A;
+  --ink: #F5F2EB;
+  --ink-muted: #A8A29E;
+  --nav-bg: #12100E;
 
-  --accent: #6A76E8;
-  --accent-soft: #282D54;
-  --accent-ink: #C5CCFF;
+  --accent: #3B82F6;
+  --accent-soft: #1E3A5F;
+  --accent-ink: #BFDBFE;
 
-  --sunbeam: #3A3318;
-  --sunbeam-ink: #F5E293;
-  --mint: #1C3528;
-  --mint-ink: #9EE2BF;
-  --porcelain: #19303E;
-  --porcelain-ink: #9ED6F0;
-  --blush: #3F1E1E;
+  --mustard: #F59E0B;
+  --mustard-soft: #3B2B10;
+  --mustard-ink: #FDE68A;
+
+  --mint: #143322;
+  --mint-ink: #86EFAC;
+
+  --porcelain: #172B3A;
+  --porcelain-ink: #7DD3FC;
+
+  --blush: #3F1B1B;
   --blush-ink: #FCA5A5;
-  --crimson: #E0524B;
+  --crimson: #EF4444;
 
   color-scheme: dark;
 }
@@ -105,43 +111,31 @@
   font-variant-numeric: tabular-nums;
 }
 
-.vault-canvas {
-  background-color: var(--canvas);
-  background-image:
-    radial-gradient(var(--border-soft) 0.85px, transparent 0.85px),
-    radial-gradient(var(--border-soft) 0.85px, var(--canvas) 0.85px);
-  background-size: 24px 24px;
-  background-position: 0 0, 12px 12px;
-}
-
 .vault-card {
   background-color: var(--surface);
   border: 1.5px solid var(--border);
-  box-shadow: 2.5px 2.5px 0px var(--shadow);
-  border-radius: 22px;
+  border-radius: 16px;
 }
 
 .vault-well {
   background-color: var(--surface-soft);
-  border: 1.5px solid var(--border-soft);
-  border-radius: 14px;
+  border: 1px solid var(--border-soft);
+  border-radius: 12px;
 }
 
 .vault-key {
   border: 1.5px solid var(--border);
-  box-shadow: 2px 2px 0px var(--shadow);
-  transition: transform 95ms ease-out, box-shadow 95ms ease-out, background-color 120ms ease;
+  transition: transform 95ms ease-out, background-color 120ms ease, opacity 120ms ease;
   cursor: pointer;
   user-select: none;
 }
 
 .vault-key:hover:not(:disabled) {
-  filter: brightness(0.98);
+  filter: brightness(0.97);
 }
 
 .vault-key:active:not(:disabled) {
-  transform: translate(1.5px, 1.5px);
-  box-shadow: none;
+  transform: scale(0.98);
 }
 
 .vault-key:disabled {
@@ -164,8 +158,8 @@
   align-items: center;
   gap: 0.3rem;
   font-family: var(--font-mono);
-  font-weight: 700;
-  letter-spacing: 0.05em;
+  font-weight: 600;
+  letter-spacing: 0.04em;
   text-transform: uppercase;
   border-radius: 9999px;
   padding: 3px 10px;
@@ -181,7 +175,7 @@
   border-radius: 0.75rem;
   overflow: hidden;
   background-color: var(--surface-soft);
-  border: 1.5px solid var(--border-soft);
+  border: 1px solid var(--border-soft);
 }
 
 .redacted-curtain {
@@ -208,7 +202,6 @@
   border-top: 1.5px solid var(--border);
   border-left: 1.5px solid var(--border);
   border-right: 1.5px solid var(--border);
-  box-shadow: 3px 3px 0px var(--shadow);
   padding-bottom: max(1rem, env(safe-area-inset-bottom));
 }
 
@@ -217,4 +210,14 @@
     border: 1.5px solid var(--border);
     padding-bottom: 0;
   }
+}
+
+.guide-spotlight-ring {
+  position: fixed;
+  pointer-events: none;
+  border: 2px solid var(--accent);
+  border-radius: 14px;
+  box-shadow: 0 0 0 9999px rgba(28, 25, 23, 0.58);
+  transition: all 220ms cubic-bezier(0.22, 1, 0.36, 1);
+  z-index: 90;
 }

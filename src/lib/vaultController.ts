@@ -142,6 +142,7 @@ export function initVaultController(
   const searchInput = document.getElementById('vault-search-input') as HTMLInputElement;
   const addEntryBtn = document.getElementById('add-entry-btn') as HTMLButtonElement | null;
   const fabAddEntryBtn = document.getElementById('fab-add-entry-btn') as HTMLButtonElement | null;
+  const emptyAddFirstBtn = document.getElementById('empty-add-first-btn') as HTMLButtonElement | null;
   const entriesListEl = document.getElementById('vault-entries-list') as HTMLElement;
   const emptyStateEl = document.getElementById('vault-empty-state') as HTMLElement;
   const filterTabBtns = Array.from(
@@ -479,7 +480,7 @@ export function initVaultController(
       pin_card: {
         label: 'PIN & KARTU',
         icon: renderIcon('credit-card', 'w-3.5 h-3.5'),
-        pillClass: 'bg-[var(--sunbeam)] text-[var(--sunbeam-ink)]',
+        pillClass: 'bg-[var(--mustard-soft)] text-[var(--mustard-ink)]',
       },
       recovery_codes: {
         label: '2FA CODES',
@@ -495,7 +496,7 @@ export function initVaultController(
 
     const badge = typeBadges[entry.type];
     const sourceTag = entry.sourceApp
-      ? `<span class="vault-pill text-[9px] border border-[var(--border)] bg-[var(--sunbeam)] text-[var(--sunbeam-ink)]">via ${escapeHtml(entry.sourceApp)}</span>`
+      ? `<span class="vault-pill text-[9px] border border-[var(--mustard)] bg-[var(--mustard-soft)] text-[var(--mustard-ink)]">via ${escapeHtml(entry.sourceApp)}</span>`
       : '';
     const isFav = Boolean(entry.favorite);
 
@@ -636,7 +637,7 @@ export function initVaultController(
               data-action="toggle-favorite"
               data-entry-id="${escapeHtml(entry.id)}"
               aria-label="${isFav ? 'Hapus dari favorit' : 'Tandai favorit'}"
-              class="vault-key min-h-12 min-w-12 px-2.5 rounded-full ${isFav ? 'bg-[var(--sunbeam)] text-[var(--sunbeam-ink)]' : 'bg-[var(--surface-soft)] text-[var(--ink-muted)]'} inline-flex items-center justify-center"
+              class="vault-key min-h-12 min-w-12 px-2.5 rounded-full ${isFav ? 'bg-[var(--mustard-soft)] text-[var(--mustard-ink)]' : 'bg-[var(--surface-soft)] text-[var(--ink-muted)]'} inline-flex items-center justify-center"
             >
               ${renderIcon(isFav ? 'star-filled' : 'star')}
             </button>
@@ -980,7 +981,7 @@ export function initVaultController(
     document.documentElement.dataset.theme = next;
     const meta = document.querySelector('meta[name="theme-color"]');
     if (meta) {
-      meta.setAttribute('content', next === 'dark' ? '#14151C' : '#F3F2F8');
+      meta.setAttribute('content', next === 'dark' ? '#161412' : '#F8F5EE');
     }
     try {
       localStorage.setItem('vaultomy_theme', next);
@@ -1006,6 +1007,11 @@ export function initVaultController(
   });
 
   fabAddEntryBtn?.addEventListener('click', () => {
+    resetAutoLock();
+    openEntryModal();
+  });
+
+  emptyAddFirstBtn?.addEventListener('click', () => {
     resetAutoLock();
     openEntryModal();
   });

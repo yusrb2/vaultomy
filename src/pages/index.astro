@@ -6,7 +6,7 @@ import EcosystemSwitcher from "../components/EcosystemSwitcher.astro";
 import EntryModal from "../components/EntryModal.astro";
 import GeneratorModal from "../components/GeneratorModal.astro";
 import BackupBridgeModal from "../components/BackupBridgeModal.astro";
-import { Plus, Search, Layers, KeyRound, CreditCard, FileText, WifiOff, ArrowLeft } from "lucide-astro";
+import { Plus, Search, Layers, KeyRound, CreditCard, FileText, HardDriveDownload, CircleHelp } from "lucide-astro";
 ---
 
 <Layout>
@@ -16,60 +16,85 @@ import { Plus, Search, Layers, KeyRound, CreditCard, FileText, WifiOff, ArrowLef
     <VaultHeader />
 
     <main class="max-w-lg w-full mx-auto px-3.5 sm:px-4 pt-2 pb-[calc(6.5rem+env(safe-area-inset-bottom))] space-y-4 flex-1">
-      <section class="vault-card p-3.5 space-y-3">
-        <div class="flex items-center justify-between gap-2">
-          <span class="vault-pill text-[10px] border border-[var(--border)] bg-[var(--mint)] text-[var(--mint-ink)]">
-            <WifiOff class="w-3 h-3" />
-            <span>Offline · 0 Server</span>
-          </span>
-
-          <a
-            href="https://yusrb2-os.pages.dev/?from=vaultomy"
-            data-ecosystem-link
-            data-app-id="yusrb2-os"
-            class="vault-pill text-[10px] border border-[var(--border-soft)] bg-[var(--surface-soft)] text-[var(--ink)] hover:brightness-95 no-underline"
-          >
-            <ArrowLeft class="w-3 h-3" />
-            <span>yusrb2-os</span>
-          </a>
+      <!-- Clean Search & Tool Row (no card-in-a-card, no technical badges) -->
+      <section class="space-y-2.5">
+        <div class="vault-well flex items-center px-3 bg-[var(--surface)] border-[1.5px] border-[var(--border)]">
+          <Search class="w-4 h-4 text-[var(--ink-muted)] shrink-0" />
+          <input
+            id="vault-search-input"
+            type="search"
+            placeholder="Cari entri (/)..."
+            data-i18n-placeholder="workspace.searchPlaceholder"
+            class="w-full min-h-12 px-2.5 bg-transparent font-mono text-sm text-[var(--ink)] placeholder:text-[var(--ink-muted)]/70 focus:outline-none"
+          />
         </div>
 
-        <div class="flex items-stretch gap-2">
-          <div class="vault-well flex-1 flex items-center px-3">
-            <Search class="w-4 h-4 text-[var(--ink-muted)] shrink-0" />
-            <input
-              id="vault-search-input"
-              type="search"
-              placeholder="Cari entri (/)..."
-              class="w-full min-h-11 px-2.5 bg-transparent font-mono text-sm text-[var(--ink)] placeholder:text-[var(--ink-muted)]/70 focus:outline-none"
-            />
-          </div>
+        <div class="grid grid-cols-2 gap-2">
           <button
             type="button"
-            id="add-entry-btn"
-            class="hidden sm:inline-flex vault-key min-h-11 px-4 rounded-2xl bg-[var(--accent)] text-white font-display font-bold text-xs items-center gap-1.5 shrink-0"
+            id="open-generator-btn"
+            class="vault-key min-h-12 px-3.5 rounded-xl bg-[var(--mustard-soft)] text-[var(--mustard-ink)] font-mono text-xs font-bold uppercase tracking-wider inline-flex items-center justify-center gap-2"
           >
-            <Plus class="w-4 h-4" />
-            <span>Simpan</span>
+            <KeyRound class="w-4 h-4" strokeWidth={2.2} />
+            <span data-i18n="workspace.generatorBtn">Generator Sandi</span>
+          </button>
+
+          <button
+            type="button"
+            id="open-backup-bridge-btn"
+            class="vault-key min-h-12 px-3.5 rounded-xl bg-[var(--porcelain)] text-[var(--porcelain-ink)] font-mono text-xs font-bold uppercase tracking-wider inline-flex items-center justify-center gap-2"
+          >
+            <HardDriveDownload class="w-4 h-4" strokeWidth={2.2} />
+            <span data-i18n="workspace.backupBtn">Cadangan</span>
           </button>
         </div>
       </section>
 
-      <div id="vault-empty-state" class="hidden vault-card p-6 sm:p-7 text-left space-y-2">
-        <span class="vault-pill text-[10px] border border-[var(--border)] bg-[var(--accent-soft)] text-[var(--accent-ink)]">
-          ARSIP KOSONG
-        </span>
-        <h2 class="font-display text-xl font-bold tracking-tight text-[var(--ink)]">
-          Belum ada rahasia di sini. Aman, tidak ada yang bisa bocor kalau memang kosong.
-        </h2>
-        <p class="text-xs sm:text-sm text-[var(--ink-muted)] leading-relaxed">
-          Ketuk tombol <strong class="text-[var(--ink)]">+ Simpan Rahasia</strong> untuk menyimpan login, PIN kartu Walletomy, kode pemulihan 2FA, atau catatan rahasia.
-        </p>
+      <!-- Empty First-Run State with Minimalist Line Art -->
+      <div id="vault-empty-state" class="hidden vault-card p-6 sm:p-7 text-left space-y-4">
+        <svg viewBox="0 0 88 64" fill="none" class="w-20 h-14 text-[var(--ink)]" aria-hidden="true">
+          <rect x="6" y="10" width="76" height="46" rx="8" stroke="currentColor" stroke-width="1.5" />
+          <line x1="6" y1="22" x2="82" y2="22" stroke="currentColor" stroke-width="1.5" />
+          <circle cx="15" cy="16" r="2" fill="currentColor" />
+          <circle cx="23" cy="16" r="2" fill="currentColor" />
+          <rect x="31" y="34" width="26" height="14" rx="4" stroke="#1D4ED8" stroke-width="1.5" />
+          <path d="M37 34V30C37 26.686 39.686 24 43 24H45C48.314 24 51 26.686 51 30V34" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" />
+          <circle cx="44" cy="41" r="2" fill="#D97706" />
+        </svg>
+
+        <div class="space-y-1.5">
+          <h2 data-i18n="empty.title" class="font-display text-xl font-bold tracking-tight text-[var(--ink)]">
+            Belum ada rahasia di sini. Aman, tidak ada yang bisa bocor kalau memang kosong.
+          </h2>
+          <p data-i18n="empty.subtitle" class="text-xs sm:text-sm text-[var(--ink-muted)] leading-relaxed">
+            Simpan kata sandi, PIN kartu, kode pemulihan 2FA, atau catatan rahasia langsung di perangkat Anda.
+          </p>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2 pt-1">
+          <button
+            type="button"
+            id="empty-add-first-btn"
+            class="vault-key min-h-12 px-5 rounded-full bg-[var(--accent)] text-white font-display font-bold text-sm inline-flex items-center gap-2"
+          >
+            <Plus class="w-4 h-4" strokeWidth={2.5} />
+            <span data-i18n="empty.addFirstBtn">Simpan Rahasia Pertama</span>
+          </button>
+
+          <button
+            type="button"
+            id="start-guide-btn"
+            class="vault-key min-h-12 px-4 rounded-full bg-[var(--surface-soft)] text-[var(--ink)] font-semibold text-xs inline-flex items-center gap-2"
+          >
+            <CircleHelp class="w-4 h-4 text-[var(--mustard)]" />
+            <span data-i18n="empty.startGuideBtn">Mulai Panduan Singkat</span>
+          </button>
+        </div>
       </div>
 
       <div id="vault-entries-list" class="space-y-3.5"></div>
 
-      <footer class="pt-2 text-center font-mono text-[11px] text-[var(--ink-muted)]">
+      <footer data-i18n="common.localFooter" class="pt-2 text-center font-mono text-[11px] text-[var(--ink-muted)]">
         Disimpan lokal di perangkat ini. Cloud tidak diundang.
       </footer>
     </main>
@@ -80,12 +105,13 @@ import { Plus, Search, Layers, KeyRound, CreditCard, FileText, WifiOff, ArrowLef
       id="fab-add-entry-btn"
       class="fab-dock-safe fixed right-4 sm:right-6 z-40 vault-key min-h-12 min-w-12 px-4 rounded-full bg-[var(--accent)] text-white font-display font-bold text-sm inline-flex items-center gap-1.5"
       aria-label="Simpan Rahasia Baru"
+      data-i18n-aria="workspace.fabAria"
     >
       <Plus class="w-4 h-4" strokeWidth={2.5} />
-      <span>Simpan Rahasia</span>
+      <span data-i18n="workspace.fabLabel">Simpan Baru</span>
     </button>
 
-    <!-- Floating Dark Pill Bottom Navigation Dock (yusrb2 pattern) -->
+    <!-- Floating Dark Pill Bottom Navigation Dock -->
     <nav
       aria-label="Kategori Brankas"
       class="fixed bottom-[max(0.75rem,env(safe-area-inset-bottom))] inset-x-0 z-40 px-3.5 pointer-events-none"
@@ -93,58 +119,58 @@ import { Plus, Search, Layers, KeyRound, CreditCard, FileText, WifiOff, ArrowLef
       <div
         role="tablist"
         aria-label="Filter Kategori"
-        class="max-w-[440px] mx-auto rounded-full bg-[var(--nav-bg)] text-white p-1.5 border-[1.5px] border-[var(--border)] shadow-[0_14px_30px_-8px_rgba(20,21,28,0.42)] grid grid-cols-4 gap-1 pointer-events-auto"
+        class="max-w-[440px] mx-auto rounded-full bg-[var(--nav-bg)] text-white p-1.5 border-[1.5px] border-[var(--border)] grid grid-cols-4 gap-1 pointer-events-auto"
       >
         <button
           type="button"
           data-filter-tab="all"
           data-active-class="bg-[var(--accent-soft)] text-[var(--accent-ink)]"
-          class="filter-tab vault-btn relative flex flex-col items-center justify-center gap-0.5 py-2 px-1 rounded-full min-h-[48px] bg-[var(--accent-soft)] text-[var(--accent-ink)]"
+          class="filter-tab vault-btn relative flex flex-col items-center justify-center gap-0.5 py-2 px-1 rounded-full min-h-12 bg-[var(--accent-soft)] text-[var(--accent-ink)]"
         >
           <div class="relative">
             <Layers class="w-[18px] h-[18px]" strokeWidth={2.25} />
             <span data-count="all" class="absolute -top-1.5 -right-3 min-w-[16px] h-[16px] px-1 rounded-full bg-[var(--surface)] text-[var(--ink)] font-mono text-[9px] font-bold leading-none flex items-center justify-center border border-[var(--border)]">0</span>
           </div>
-          <span class="text-[10px] font-bold tracking-tight leading-none">Semua</span>
+          <span data-i18n="tabs.all" class="text-[10px] font-bold tracking-tight leading-none">Semua</span>
         </button>
 
         <button
           type="button"
           data-filter-tab="login"
           data-active-class="bg-[var(--porcelain)] text-[var(--porcelain-ink)]"
-          class="filter-tab vault-btn relative flex flex-col items-center justify-center gap-0.5 py-2 px-1 rounded-full min-h-[48px] bg-transparent text-white/75 hover:text-white hover:bg-white/10"
+          class="filter-tab vault-btn relative flex flex-col items-center justify-center gap-0.5 py-2 px-1 rounded-full min-h-12 bg-transparent text-white/75 hover:text-white hover:bg-white/10"
         >
           <div class="relative">
             <KeyRound class="w-[18px] h-[18px]" strokeWidth={2.25} />
             <span data-count="login" class="absolute -top-1.5 -right-3 min-w-[16px] h-[16px] px-1 rounded-full bg-[var(--surface)] text-[var(--ink)] font-mono text-[9px] font-bold leading-none flex items-center justify-center border border-[var(--border)]">0</span>
           </div>
-          <span class="text-[10px] font-bold tracking-tight leading-none">Login</span>
+          <span data-i18n="tabs.login" class="text-[10px] font-bold tracking-tight leading-none">Login</span>
         </button>
 
         <button
           type="button"
           data-filter-tab="pin_card"
-          data-active-class="bg-[var(--sunbeam)] text-[var(--sunbeam-ink)]"
-          class="filter-tab vault-btn relative flex flex-col items-center justify-center gap-0.5 py-2 px-1 rounded-full min-h-[48px] bg-transparent text-white/75 hover:text-white hover:bg-white/10"
+          data-active-class="bg-[var(--mustard-soft)] text-[var(--mustard-ink)]"
+          class="filter-tab vault-btn relative flex flex-col items-center justify-center gap-0.5 py-2 px-1 rounded-full min-h-12 bg-transparent text-white/75 hover:text-white hover:bg-white/10"
         >
           <div class="relative">
             <CreditCard class="w-[18px] h-[18px]" strokeWidth={2.25} />
             <span data-count="pin_card" class="absolute -top-1.5 -right-3 min-w-[16px] h-[16px] px-1 rounded-full bg-[var(--surface)] text-[var(--ink)] font-mono text-[9px] font-bold leading-none flex items-center justify-center border border-[var(--border)]">0</span>
           </div>
-          <span class="text-[10px] font-bold tracking-tight leading-none">PIN</span>
+          <span data-i18n="tabs.pin" class="text-[10px] font-bold tracking-tight leading-none">PIN</span>
         </button>
 
         <button
           type="button"
           data-filter-tab="recovery_note"
           data-active-class="bg-[var(--mint)] text-[var(--mint-ink)]"
-          class="filter-tab vault-btn relative flex flex-col items-center justify-center gap-0.5 py-2 px-1 rounded-full min-h-[48px] bg-transparent text-white/75 hover:text-white hover:bg-white/10"
+          class="filter-tab vault-btn relative flex flex-col items-center justify-center gap-0.5 py-2 px-1 rounded-full min-h-12 bg-transparent text-white/75 hover:text-white hover:bg-white/10"
         >
           <div class="relative">
             <FileText class="w-[18px] h-[18px]" strokeWidth={2.25} />
             <span data-count="recovery_note" class="absolute -top-1.5 -right-3 min-w-[16px] h-[16px] px-1 rounded-full bg-[var(--surface)] text-[var(--ink)] font-mono text-[9px] font-bold leading-none flex items-center justify-center border border-[var(--border)]">0</span>
           </div>
-          <span class="text-[10px] font-bold tracking-tight leading-none">Arsip</span>
+          <span data-i18n="tabs.archive" class="text-[10px] font-bold tracking-tight leading-none">Arsip</span>
         </button>
       </div>
     </nav>
@@ -157,7 +183,7 @@ import { Plus, Search, Layers, KeyRound, CreditCard, FileText, WifiOff, ArrowLef
 
   <div
     id="clipboard-toast"
-    class="hidden fixed bottom-[calc(5.5rem+env(safe-area-inset-bottom))] left-4 right-4 sm:left-1/2 sm:-translate-x-1/2 sm:w-96 z-50 rounded-2xl border-[1.5px] border-[var(--border)] shadow-[2.5px_2.5px_0px_var(--shadow)] bg-[var(--nav-bg)] text-white p-3.5"
+    class="hidden fixed bottom-[calc(5.5rem+env(safe-area-inset-bottom))] left-4 right-4 sm:left-1/2 sm:-translate-x-1/2 sm:w-96 z-50 rounded-2xl border-[1.5px] border-[var(--border)] bg-[var(--nav-bg)] text-white p-3.5"
     role="status"
     aria-live="polite"
   >

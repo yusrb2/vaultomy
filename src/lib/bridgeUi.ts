@@ -141,10 +141,10 @@ export function initVaultWithBridge(): void {
     const isStrong = !isWeak && !isMedium;
 
     genEntropyLabel.classList.toggle('text-[var(--crimson)]', isWeak);
-    genEntropyLabel.classList.toggle('text-[var(--sunbeam-ink)]', isMedium);
+    genEntropyLabel.classList.toggle('text-[var(--mustard)]', isMedium);
     genEntropyLabel.classList.toggle('text-[var(--mint-ink)]', isStrong);
     genEntropyBar.classList.toggle('bg-[var(--crimson)]', isWeak);
-    genEntropyBar.classList.toggle('bg-[var(--sunbeam-ink)]', isMedium);
+    genEntropyBar.classList.toggle('bg-[var(--mustard)]', isMedium);
     genEntropyBar.classList.toggle('bg-[var(--mint-ink)]', isStrong);
   }
 

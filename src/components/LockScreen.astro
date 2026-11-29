@@ -1,5 +1,5 @@
 ---
-import { Eye, ArrowRight, Upload, LayoutGrid, ShieldAlert, WifiOff, Sun, Moon } from "lucide-astro";
+import { Eye, ArrowRight, Upload, LayoutGrid, ShieldAlert, Sun, Moon, CircleHelp } from "lucide-astro";
 import VaultomyLogo from "./VaultomyLogo.astro";
 ---
 
@@ -7,27 +7,41 @@ import VaultomyLogo from "./VaultomyLogo.astro";
   id="lock-screen"
   class="flex-1 flex flex-col justify-between"
 >
-  <!-- Top Floating Pill Header -->
-  <header class="sticky top-0 z-30 pt-[max(0.65rem,env(safe-area-inset-top))] px-3.5 pb-2">
-    <div class="max-w-lg mx-auto rounded-full bg-[var(--surface)]/95 border-[1.5px] border-[var(--border)] shadow-[2.5px_2.5px_0px_var(--shadow)] px-3 py-1.5 flex items-center justify-between gap-2">
-      <div class="flex items-center gap-2 min-w-0">
+  <header class="sticky top-0 z-30 pt-[max(0.65rem,env(safe-area-inset-top))] px-3.5 pb-2 bg-[var(--canvas)]">
+    <div class="max-w-lg mx-auto rounded-full bg-[var(--surface)] border-[1.5px] border-[var(--border)] px-3 py-1.5 flex items-center justify-between gap-2">
+      <div class="flex items-center gap-2.5 min-w-0">
         <VaultomyLogo class="w-8 h-8 shrink-0" />
-        <div class="min-w-0">
-          <h1 class="font-display text-base sm:text-lg font-bold leading-none tracking-tight text-[var(--ink)] truncate">
-            Vaultomy
-          </h1>
-          <p class="mono-num text-[10px] text-[var(--ink-muted)] truncate mt-0.5">
-            Offline · 0 Server
-          </p>
-        </div>
+        <h1 class="font-display text-base sm:text-lg font-bold leading-none tracking-tight text-[var(--ink)] truncate">
+          Vaultomy
+        </h1>
       </div>
 
       <div class="flex items-center gap-1.5 shrink-0">
         <button
           type="button"
+          id="lang-toggle-lock"
+          aria-label="Ganti bahasa Indonesia atau English"
+          class="vault-key min-h-12 min-w-12 px-3 rounded-full bg-[var(--surface-soft)] text-[var(--ink)] mono-num text-xs font-bold uppercase tracking-wider inline-flex items-center justify-center shrink-0"
+        >
+          ID | EN
+        </button>
+
+        <button
+          type="button"
+          id="open-guide-lock-btn"
+          aria-label="Buka panduan singkat"
+          data-i18n-aria="header.guideAria"
+          class="vault-key min-h-12 min-w-12 rounded-full bg-[var(--mustard-soft)] text-[var(--mustard-ink)] inline-flex items-center justify-center shrink-0"
+        >
+          <CircleHelp class="w-4 h-4" strokeWidth={2.2} />
+        </button>
+
+        <button
+          type="button"
           id="toggle-theme-lock-btn"
           aria-label="Ganti tema terang atau gelap"
-          class="vault-key w-10 h-10 sm:w-9 sm:h-9 rounded-full bg-[var(--surface-soft)] text-[var(--ink)] inline-flex items-center justify-center shrink-0"
+          data-i18n-aria="header.themeAria"
+          class="vault-key min-h-12 min-w-12 rounded-full bg-[var(--surface-soft)] text-[var(--ink)] inline-flex items-center justify-center shrink-0"
         >
           <Sun class="w-4 h-4 hidden [html[data-theme='dark']_&]:block" strokeWidth={2.2} />
           <Moon class="w-4 h-4 block [html[data-theme='dark']_&]:hidden" strokeWidth={2.2} />
@@ -37,10 +51,10 @@ import VaultomyLogo from "./VaultomyLogo.astro";
           href="https://yusrb2-os.pages.dev/?from=vaultomy"
           data-ecosystem-link
           data-app-id="yusrb2-os"
-          class="vault-key h-10 sm:h-9 px-3 rounded-full bg-[var(--sunbeam)] text-[var(--sunbeam-ink)] inline-flex items-center gap-1.5 text-xs font-bold no-underline"
+          class="vault-key min-h-12 min-w-12 px-3 rounded-full bg-[var(--surface)] text-[var(--ink)] inline-flex items-center gap-1.5 text-xs font-bold no-underline shrink-0"
         >
-          <LayoutGrid class="w-3.5 h-3.5" strokeWidth={2.2} />
-          <span>yusrb2-os</span>
+          <LayoutGrid class="w-4 h-4 text-[var(--accent)]" strokeWidth={2.2} />
+          <span class="hidden sm:inline">yusrb2-os</span>
         </a>
       </div>
     </div>
@@ -48,16 +62,13 @@ import VaultomyLogo from "./VaultomyLogo.astro";
 
   <main class="max-w-lg w-full mx-auto px-3.5 sm:px-4 py-6 my-auto space-y-4">
     <div class="vault-card p-5 sm:p-6 space-y-4">
-      <div class="flex flex-wrap items-center justify-between gap-2">
+      <div class="flex items-center justify-between gap-2">
         <span
           id="lock-status-pill"
+          data-i18n="lock.statusLocked"
           class="vault-pill text-[10px] border border-[var(--border)] bg-[var(--blush)] text-[var(--blush-ink)]"
         >
           TERKUNCI
-        </span>
-        <span class="vault-pill text-[10px] border border-[var(--border-soft)] bg-[var(--surface-soft)] text-[var(--ink-muted)]">
-          <WifiOff class="w-3 h-3" />
-          <span>AES-GCM-256 · PBKDF2-310K</span>
         </span>
       </div>
 
@@ -65,28 +76,26 @@ import VaultomyLogo from "./VaultomyLogo.astro";
         <h2 id="lock-headline" class="font-display text-2xl sm:text-3xl font-bold tracking-tight text-[var(--ink)] leading-tight">
           Brankas terkunci. Masukkan sandi utama untuk buka.
         </h2>
-        <p id="lock-subcopy" class="text-xs sm:text-sm text-[var(--ink-muted)] leading-relaxed">
-          Kunci enkripsi hanya hidup di RAM sesi ini. Tanpa akun, tanpa server cloud, dan tanpa surel "kami menghargai privasi Anda" setelah data bocor.
+        <p id="lock-subcopy" data-i18n="lock.subtitle" class="text-xs sm:text-sm text-[var(--ink-muted)] leading-relaxed">
+          Data tersimpan hanya di perangkat ini. Tanpa akun, tanpa cloud, dan tanpa email permintaan maaf setelah kebocoran data.
         </p>
       </div>
 
       <div
         id="lock-reason-banner"
-        class="hidden p-3 rounded-2xl border-[1.5px] border-[var(--border)] bg-[var(--blush)] text-xs font-mono text-[var(--blush-ink)]"
+        class="hidden p-3 rounded-xl border border-[var(--crimson)] bg-[var(--blush)] text-xs font-mono text-[var(--blush-ink)]"
         role="status"
       ></div>
 
       <div
         id="lock-bridge-banner"
-        class="hidden p-3.5 rounded-2xl border-[1.5px] border-[var(--border)] bg-[var(--sunbeam)] text-[var(--sunbeam-ink)] flex items-start gap-2.5"
+        class="hidden p-3.5 rounded-xl border border-[var(--mustard)] bg-[var(--mustard-soft)] text-[var(--mustard-ink)] flex items-start gap-2.5"
         role="status"
       >
         <ShieldAlert class="w-4 h-4 shrink-0 mt-0.5" />
         <div class="text-xs leading-relaxed">
-          <p class="font-mono font-bold uppercase tracking-wider" id="lock-bridge-title">
-            KIRIMAN JEMBATAN MENUNGGU
-          </p>
-          <p class="mt-0.5 opacity-90" id="lock-bridge-desc"></p>
+          <p class="font-mono font-bold uppercase tracking-wider" id="lock-bridge-title"></p>
+          <p class="mt-0.5" id="lock-bridge-desc"></p>
         </div>
       </div>
 
@@ -94,9 +103,10 @@ import VaultomyLogo from "./VaultomyLogo.astro";
         <div>
           <label
             for="master-passphrase"
+            data-i18n="lock.passphraseLabel"
             class="block font-mono text-[11px] font-bold uppercase tracking-wider text-[var(--ink-muted)] mb-1.5"
           >
-            Master Passphrase
+            Sandi Utama
           </label>
           <div class="vault-well flex items-stretch overflow-hidden">
             <input
@@ -107,12 +117,14 @@ import VaultomyLogo from "./VaultomyLogo.astro";
               minlength="1"
               autocomplete="current-password"
               placeholder="Ketik sandi utama Anda..."
+              data-i18n-placeholder="lock.passphrasePlaceholder"
               class="flex-1 min-h-12 px-3.5 bg-transparent font-mono text-sm text-[var(--ink)] placeholder:text-[var(--ink-muted)]/60 focus:outline-none"
             />
             <button
               type="button"
               id="toggle-master-visibility"
-              aria-label="Tampilkan atau sembunyikan passphrase"
+              aria-label="Tampilkan atau sembunyikan sandi"
+              data-i18n-aria="lock.togglePassphraseAria"
               class="min-h-12 min-w-12 px-3 inline-flex items-center justify-center border-l border-[var(--border-soft)] text-[var(--ink)] hover:bg-[var(--surface)] cursor-pointer"
             >
               <Eye class="w-4 h-4" />
@@ -123,9 +135,10 @@ import VaultomyLogo from "./VaultomyLogo.astro";
         <div id="setup-confirm-wrap" class="hidden space-y-1.5">
           <label
             for="master-passphrase-confirm"
+            data-i18n="lock.confirmLabel"
             class="block font-mono text-[11px] font-bold uppercase tracking-wider text-[var(--ink-muted)]"
           >
-            Konfirmasi Passphrase Baru
+            Konfirmasi Sandi Baru
           </label>
           <input
             id="master-passphrase-confirm"
@@ -133,10 +146,11 @@ import VaultomyLogo from "./VaultomyLogo.astro";
             type="password"
             autocomplete="new-password"
             placeholder="Ulangi sandi utama untuk membuat brankas..."
+            data-i18n-placeholder="lock.confirmPlaceholder"
             class="vault-well w-full min-h-12 px-3.5 font-mono text-sm text-[var(--ink)] placeholder:text-[var(--ink-muted)]/60"
           />
-          <p class="text-[11px] text-[var(--ink-muted)]">
-            Tidak ada tombol "Lupa Sandi". Bila passphrase hilang, brankas terenkripsi tidak dapat dipulihkan.
+          <p data-i18n="lock.confirmHint" class="text-[11px] text-[var(--ink-muted)]">
+            Tidak ada tombol lupa sandi. Simpan baik-baik di kepala Anda karena tidak ada salinan cadangan di mana pun.
           </p>
         </div>
 
@@ -157,10 +171,10 @@ import VaultomyLogo from "./VaultomyLogo.astro";
       <button
         type="button"
         id="lock-import-backup-btn"
-        class="vault-key min-h-11 px-4 rounded-full bg-[var(--surface)] text-[var(--ink)] text-xs font-bold inline-flex items-center gap-2"
+        class="vault-key min-h-12 px-4 rounded-full bg-[var(--surface)] text-[var(--ink)] text-xs font-bold inline-flex items-center gap-2"
       >
-        <Upload class="w-3.5 h-3.5" />
-        <span>Impor .vaultomy</span>
+        <Upload class="w-4 h-4" />
+        <span data-i18n="lock.importBtn">Impor .vaultomy</span>
       </button>
       <input
         id="lock-import-file-input"
@@ -169,7 +183,7 @@ import VaultomyLogo from "./VaultomyLogo.astro";
         class="hidden"
       />
 
-      <p class="font-mono text-[11px] text-[var(--ink-muted)]">
+      <p data-i18n="common.localFooter" class="font-mono text-[11px] text-[var(--ink-muted)]">
         Disimpan lokal di perangkat ini. Cloud tidak diundang.
       </p>
     </div>

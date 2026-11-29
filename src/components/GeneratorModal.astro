@@ -7,8 +7,8 @@ import BottomSheetModal from "./BottomSheetModal.astro";
   id="generator-modal"
   panelId="generator-modal-panel"
   titleId="generator-modal-title"
-  kicker="CSPRNG // WEB CRYPTO"
-  title="Generator Sandi & Entropi"
+  titleKey="gen.title"
+  title="Generator Sandi & PIN"
   closeBtnId="close-generator-modal-btn"
   maxWidthClass="max-w-lg"
 >
@@ -17,21 +17,24 @@ import BottomSheetModal from "./BottomSheetModal.astro";
       <button
         type="button"
         data-gen-mode="password"
-        class="gen-mode-btn vault-btn min-h-11 rounded-xl border-[1.5px] border-[var(--border)] bg-[var(--accent)] text-white font-mono text-xs font-bold uppercase tracking-wider"
+        data-i18n="gen.modePassword"
+        class="gen-mode-btn vault-btn min-h-12 rounded-xl border-[1.5px] border-[var(--border)] bg-[var(--accent)] text-white font-mono text-xs font-bold uppercase tracking-wider"
       >
         Password
       </button>
       <button
         type="button"
         data-gen-mode="pin"
-        class="gen-mode-btn vault-btn min-h-11 rounded-xl border-[1.5px] border-[var(--border-soft)] bg-[var(--surface-soft)] text-[var(--ink)] font-mono text-xs font-bold uppercase tracking-wider"
+        data-i18n="gen.modePin"
+        class="gen-mode-btn vault-btn min-h-12 rounded-xl border-[1.5px] border-[var(--border-soft)] bg-[var(--surface-soft)] text-[var(--ink)] font-mono text-xs font-bold uppercase tracking-wider"
       >
         PIN
       </button>
       <button
         type="button"
         data-gen-mode="passphrase"
-        class="gen-mode-btn vault-btn min-h-11 rounded-xl border-[1.5px] border-[var(--border-soft)] bg-[var(--surface-soft)] text-[var(--ink)] font-mono text-xs font-bold uppercase tracking-wider"
+        data-i18n="gen.modePassphrase"
+        class="gen-mode-btn vault-btn min-h-12 rounded-xl border-[1.5px] border-[var(--border-soft)] bg-[var(--surface-soft)] text-[var(--ink)] font-mono text-xs font-bold uppercase tracking-wider"
       >
         Passphrase
       </button>
@@ -45,7 +48,7 @@ import BottomSheetModal from "./BottomSheetModal.astro";
 
       <div class="space-y-1.5">
         <div class="flex items-center justify-between font-mono text-xs">
-          <span id="gen-entropy-label" class="font-bold text-[var(--mint-ink)]">Sangat Kuat · 128 bit</span>
+          <span id="gen-entropy-label" class="font-bold text-[var(--mint-ink)]"></span>
           <span id="gen-crack-estimate" class="text-[var(--ink-muted)] text-[11px]"></span>
         </div>
         <div class="h-2.5 w-full bg-[var(--surface)] border border-[var(--border-soft)] rounded-full overflow-hidden">
@@ -58,7 +61,7 @@ import BottomSheetModal from "./BottomSheetModal.astro";
     <div id="gen-controls-password" class="space-y-3">
       <div>
         <div class="flex items-center justify-between font-mono text-xs mb-1.5">
-          <span>Panjang Karakter</span>
+          <span data-i18n="gen.lengthLabel">Panjang Karakter</span>
           <span id="gen-pwd-len-val" class="font-bold text-[var(--accent)]">20</span>
         </div>
         <input
@@ -74,31 +77,31 @@ import BottomSheetModal from "./BottomSheetModal.astro";
       <div class="grid grid-cols-2 gap-2 font-mono text-xs">
         <label class="vault-well min-h-12 px-3 flex items-center gap-2 cursor-pointer">
           <input id="gen-pwd-upper" type="checkbox" checked class="accent-[var(--accent)]" />
-          <span>Huruf Besar (A-Z)</span>
+          <span data-i18n="gen.upper">Huruf Besar (A-Z)</span>
         </label>
         <label class="vault-well min-h-12 px-3 flex items-center gap-2 cursor-pointer">
           <input id="gen-pwd-lower" type="checkbox" checked class="accent-[var(--accent)]" />
-          <span>Huruf Kecil (a-z)</span>
+          <span data-i18n="gen.lower">Huruf Kecil (a-z)</span>
         </label>
         <label class="vault-well min-h-12 px-3 flex items-center gap-2 cursor-pointer">
           <input id="gen-pwd-digits" type="checkbox" checked class="accent-[var(--accent)]" />
-          <span>Angka (0-9)</span>
+          <span data-i18n="gen.digits">Angka (0-9)</span>
         </label>
         <label class="vault-well min-h-12 px-3 flex items-center gap-2 cursor-pointer">
           <input id="gen-pwd-symbols" type="checkbox" checked class="accent-[var(--accent)]" />
-          <span>Simbol (!@#$)</span>
+          <span data-i18n="gen.symbols">Simbol (!@#$)</span>
         </label>
       </div>
 
       <label class="vault-well min-h-12 px-3 flex items-center gap-2 font-mono text-xs cursor-pointer">
         <input id="gen-pwd-ambiguous" type="checkbox" checked class="accent-[var(--accent)]" />
-        <span>Hindari karakter ambigu (I, l, 1, O, 0)</span>
+        <span data-i18n="gen.ambiguous">Hindari karakter mirip (I, l, 1, O, 0)</span>
       </label>
     </div>
 
     <!-- PIN Controls -->
     <div id="gen-controls-pin" class="hidden space-y-2">
-      <p class="font-mono text-xs uppercase tracking-wider text-[var(--ink-muted)]">Panjang PIN</p>
+      <p data-i18n="gen.pinLengthLabel" class="font-mono text-xs uppercase tracking-wider text-[var(--ink-muted)]">Panjang PIN</p>
       <div class="grid grid-cols-3 gap-2">
         <button
           type="button"
@@ -128,7 +131,7 @@ import BottomSheetModal from "./BottomSheetModal.astro";
     <div id="gen-controls-passphrase" class="hidden space-y-3">
       <div>
         <div class="flex items-center justify-between font-mono text-xs mb-1.5">
-          <span>Jumlah Kata</span>
+          <span data-i18n="gen.wordCountLabel">Jumlah Kata</span>
           <span id="gen-phrase-words-val" class="font-bold text-[var(--accent)]">5</span>
         </div>
         <input
@@ -143,7 +146,7 @@ import BottomSheetModal from "./BottomSheetModal.astro";
 
       <div class="grid grid-cols-2 gap-2 font-mono text-xs">
         <label class="vault-well min-h-12 px-3 flex items-center justify-between gap-2">
-          <span>Pemisah</span>
+          <span data-i18n="gen.separatorLabel">Pemisah</span>
           <select id="gen-phrase-sep" class="bg-transparent font-mono text-xs focus:outline-none">
             <option value="-">-</option>
             <option value=".">.</option>
@@ -153,13 +156,13 @@ import BottomSheetModal from "./BottomSheetModal.astro";
         </label>
         <label class="vault-well min-h-12 px-3 flex items-center gap-2 cursor-pointer">
           <input id="gen-phrase-cap" type="checkbox" checked class="accent-[var(--accent)]" />
-          <span>Kapital Awal</span>
+          <span data-i18n="gen.capitalize">Kapital Awal</span>
         </label>
       </div>
 
       <label class="vault-well min-h-12 px-3 flex items-center gap-2 font-mono text-xs cursor-pointer">
         <input id="gen-phrase-digit" type="checkbox" checked class="accent-[var(--accent)]" />
-        <span>Sisipkan 1 angka acak</span>
+        <span data-i18n="gen.includeDigit">Sisipkan 1 angka acak</span>
       </label>
     </div>
 
@@ -167,29 +170,29 @@ import BottomSheetModal from "./BottomSheetModal.astro";
       <button
         type="button"
         id="gen-reroll-btn"
-        class="vault-key min-h-12 px-4 rounded-full bg-[var(--surface-soft)] text-[var(--ink)] font-mono text-xs font-bold uppercase tracking-wider inline-flex items-center gap-2"
+        class="vault-key min-h-12 min-w-12 px-4 rounded-full bg-[var(--surface-soft)] text-[var(--ink)] font-mono text-xs font-bold uppercase tracking-wider inline-flex items-center gap-2"
       >
         <RefreshCw class="w-4 h-4" />
-        <span>Acak Ulang</span>
+        <span data-i18n="gen.reroll">Acak Ulang</span>
       </button>
 
       <div class="flex items-center gap-2">
         <button
           type="button"
           id="gen-copy-btn"
-          class="vault-key min-h-12 px-4 rounded-full bg-[var(--mint)] text-[var(--mint-ink)] font-mono text-xs font-bold uppercase tracking-wider inline-flex items-center gap-2"
+          class="vault-key min-h-12 min-w-12 px-4 rounded-full bg-[var(--mint)] text-[var(--mint-ink)] font-mono text-xs font-bold uppercase tracking-wider inline-flex items-center gap-2"
         >
           <Copy class="w-4 h-4" />
-          <span>Salin</span>
+          <span data-i18n="common.copy">Salin</span>
         </button>
 
         <button
           type="button"
           id="gen-apply-btn"
-          class="hidden vault-key min-h-12 px-5 rounded-full bg-[var(--accent)] text-white font-display font-bold text-xs uppercase tracking-wider inline-flex items-center gap-2"
+          class="hidden vault-key min-h-12 min-w-12 px-5 rounded-full bg-[var(--accent)] text-white font-display font-bold text-xs uppercase tracking-wider inline-flex items-center gap-2"
         >
           <Check class="w-4 h-4" />
-          <span>Pakai di Form</span>
+          <span data-i18n="gen.applyBtn">Pakai di Form</span>
         </button>
       </div>
     </div>

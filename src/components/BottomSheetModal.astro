@@ -5,7 +5,7 @@ interface Props {
   id: string;
   panelId: string;
   titleId: string;
-  kicker: string;
+  titleKey?: string;
   title: string;
   closeBtnId: string;
   maxWidthClass?: string;
@@ -15,7 +15,7 @@ const {
   id,
   panelId,
   titleId,
-  kicker,
+  titleKey,
   title,
   closeBtnId,
   maxWidthClass = "max-w-lg",
@@ -31,28 +31,27 @@ const {
 >
   <div
     id={panelId}
-    class={`w-full ${maxWidthClass} bg-[var(--surface)] bottom-sheet-panel rounded-t-[26px] sm:rounded-[24px] max-h-[88dvh] flex flex-col overflow-hidden`}
+    class={`w-full ${maxWidthClass} bg-[var(--surface)] bottom-sheet-panel rounded-t-[24px] sm:rounded-[20px] max-h-[88dvh] flex flex-col overflow-hidden`}
   >
     <div class="w-10 h-1 bg-[var(--border-soft)] rounded-full mx-auto mt-2.5 sm:hidden" aria-hidden="true"></div>
 
-    <div class="px-4 sm:px-5 pt-3.5 pb-3 border-b border-[var(--border-soft)] flex items-start justify-between gap-3">
-      <div class="space-y-1 min-w-0">
-        <div class="flex items-center gap-2 flex-wrap">
-          <span class="vault-pill text-[10px] border border-[var(--border)] bg-[var(--accent-soft)] text-[var(--accent-ink)]">
-            {kicker}
-          </span>
-          <slot name="badge" />
-        </div>
-        <h2 id={titleId} class="font-display text-base sm:text-lg font-bold tracking-tight text-[var(--ink)] leading-snug">
+    <div class="px-4 sm:px-5 pt-3.5 pb-3 border-b border-[var(--border-soft)] flex items-center justify-between gap-3">
+      <div class="flex items-center gap-2 flex-wrap min-w-0">
+        <h2
+          id={titleId}
+          data-i18n={titleKey}
+          class="font-display text-base sm:text-lg font-bold tracking-tight text-[var(--ink)] leading-snug"
+        >
           {title}
         </h2>
+        <slot name="badge" />
       </div>
 
       <button
         type="button"
         id={closeBtnId}
         aria-label={`Tutup ${title}`}
-        class="vault-key w-10 h-10 sm:w-9 sm:h-9 rounded-full bg-[var(--surface-soft)] text-[var(--ink)] inline-flex items-center justify-center shrink-0"
+        class="vault-key min-h-12 min-w-12 rounded-full bg-[var(--surface-soft)] text-[var(--ink)] inline-flex items-center justify-center shrink-0"
       >
         <X class="w-4 h-4" strokeWidth={2.25} />
       </button>

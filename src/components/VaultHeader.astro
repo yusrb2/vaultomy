@@ -1,10 +1,10 @@
 ---
-import { Lock, KeyRound, HardDriveDownload, LayoutGrid, Sun, Moon } from "lucide-astro";
+import { Lock, LayoutGrid, CircleHelp, Sun, Moon } from "lucide-astro";
 import VaultomyLogo from "./VaultomyLogo.astro";
 ---
 
-<header class="sticky top-0 z-30 pt-[max(0.65rem,env(safe-area-inset-top))] px-3.5 pb-1.5">
-  <div class="max-w-lg mx-auto rounded-full bg-[var(--surface)]/95 border-[1.5px] border-[var(--border)] shadow-[2.5px_2.5px_0px_var(--shadow)] px-3 py-1.5 flex items-center justify-between gap-2">
+<header class="sticky top-0 z-30 pt-[max(0.65rem,env(safe-area-inset-top))] px-3.5 pb-1.5 bg-[var(--canvas)]">
+  <div class="max-w-lg mx-auto rounded-full bg-[var(--surface)] border-[1.5px] border-[var(--border)] px-3 py-1.5 flex items-center justify-between gap-2">
     <div class="flex items-center gap-2 min-w-0">
       <VaultomyLogo class="w-8 h-8 shrink-0" />
       <div class="min-w-0">
@@ -12,7 +12,7 @@ import VaultomyLogo from "./VaultomyLogo.astro";
           Vaultomy
         </h1>
         <p class="mono-num text-[10px] text-[var(--ink-muted)] truncate mt-0.5">
-          Auto-lock <span id="autolock-timer" class="font-bold text-[var(--ink)]">03:00</span>
+          <span data-i18n="header.autoLock">Kunci</span> <span id="autolock-timer" class="font-bold text-[var(--ink)]">03:00</span>
         </p>
       </div>
     </div>
@@ -20,10 +20,29 @@ import VaultomyLogo from "./VaultomyLogo.astro";
     <div class="flex items-center gap-1.5 shrink-0">
       <button
         type="button"
+        id="lang-toggle-workspace"
+        aria-label="Ganti bahasa Indonesia atau English"
+        class="vault-key min-h-12 min-w-12 px-2.5 rounded-full bg-[var(--surface-soft)] text-[var(--ink)] mono-num text-[11px] font-bold uppercase tracking-wider inline-flex items-center justify-center shrink-0"
+      >
+        ID | EN
+      </button>
+
+      <button
+        type="button"
+        id="open-guide-workspace-btn"
+        aria-label="Buka panduan singkat"
+        data-i18n-aria="header.guideAria"
+        class="vault-key min-h-12 min-w-12 rounded-full bg-[var(--mustard-soft)] text-[var(--mustard-ink)] inline-flex items-center justify-center shrink-0"
+      >
+        <CircleHelp class="w-4 h-4" strokeWidth={2.2} />
+      </button>
+
+      <button
+        type="button"
         id="toggle-theme-workspace-btn"
         aria-label="Ganti tema terang atau gelap"
-        title="Ganti tema"
-        class="vault-key w-10 h-10 sm:w-9 sm:h-9 rounded-full bg-[var(--surface-soft)] text-[var(--ink)] inline-flex items-center justify-center shrink-0"
+        data-i18n-aria="header.themeAria"
+        class="vault-key min-h-12 min-w-12 rounded-full bg-[var(--surface-soft)] text-[var(--ink)] inline-flex items-center justify-center shrink-0"
       >
         <Sun class="w-4 h-4 hidden [html[data-theme='dark']_&]:block" strokeWidth={2.2} />
         <Moon class="w-4 h-4 block [html[data-theme='dark']_&]:hidden" strokeWidth={2.2} />
@@ -31,30 +50,10 @@ import VaultomyLogo from "./VaultomyLogo.astro";
 
       <button
         type="button"
-        id="open-generator-btn"
-        aria-label="Generator Sandi & PIN"
-        title="Generator Sandi & PIN"
-        class="vault-key w-10 h-10 sm:w-9 sm:h-9 rounded-full bg-[var(--sunbeam)] text-[var(--sunbeam-ink)] inline-flex items-center justify-center shrink-0"
-      >
-        <KeyRound class="w-4 h-4" strokeWidth={2.2} />
-      </button>
-
-      <button
-        type="button"
-        id="open-backup-bridge-btn"
-        aria-label="Cadangan & PoorDrops"
-        title="Cadangan & PoorDrops"
-        class="vault-key w-10 h-10 sm:w-9 sm:h-9 rounded-full bg-[var(--porcelain)] text-[var(--porcelain-ink)] inline-flex items-center justify-center shrink-0"
-      >
-        <HardDriveDownload class="w-4 h-4" strokeWidth={2.2} />
-      </button>
-
-      <button
-        type="button"
         id="open-ecosystem-btn"
         aria-label="Ekosistem yusrb2"
-        title="Ekosistem yusrb2"
-        class="vault-key w-10 h-10 sm:w-9 sm:h-9 rounded-full bg-[var(--accent-soft)] text-[var(--accent-ink)] inline-flex items-center justify-center shrink-0"
+        data-i18n-aria="header.ecosystemAria"
+        class="vault-key min-h-12 min-w-12 rounded-full bg-[var(--accent-soft)] text-[var(--accent-ink)] inline-flex items-center justify-center shrink-0"
       >
         <LayoutGrid class="w-4 h-4" strokeWidth={2.2} />
       </button>
@@ -62,11 +61,12 @@ import VaultomyLogo from "./VaultomyLogo.astro";
       <button
         type="button"
         id="lock-vault-btn"
-        title="Kunci Brankas Sekarang (Ctrl+L)"
-        class="vault-key h-10 sm:h-9 px-3 rounded-full bg-[var(--blush)] text-[var(--blush-ink)] inline-flex items-center gap-1.5 text-xs font-bold shrink-0"
+        aria-label="Kunci brankas"
+        data-i18n-aria="header.lockAria"
+        class="vault-key min-h-12 min-w-12 px-3 rounded-full bg-[var(--blush)] text-[var(--blush-ink)] inline-flex items-center gap-1.5 text-xs font-bold shrink-0"
       >
-        <Lock class="w-3.5 h-3.5" strokeWidth={2.3} />
-        <span class="hidden sm:inline">Kunci</span>
+        <Lock class="w-4 h-4" strokeWidth={2.25} />
+        <span data-i18n="header.lockBtn" class="hidden sm:inline">Kunci</span>
       </button>
     </div>
   </div>

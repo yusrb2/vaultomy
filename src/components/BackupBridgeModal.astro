@@ -7,17 +7,17 @@ import BottomSheetModal from "./BottomSheetModal.astro";
   id="backup-bridge-modal"
   panelId="backup-modal-panel"
   titleId="backup-modal-title"
-  kicker="CADANGAN LOKAL // POORDROPS BRIDGE"
-  title="Cadangan & Jembatan Ekosistem"
+  titleKey="backup.title"
+  title="Cadangan & Transfer Lokal"
   closeBtnId="close-backup-modal-btn"
 >
   <div class="p-4 sm:p-5 space-y-5 overflow-y-auto">
     <div class="space-y-2.5">
-      <p class="font-mono text-xs font-bold uppercase tracking-wider text-[var(--ink)]">
-        Ekspor Ciphertext (Tanpa Cloud)
+      <p data-i18n="backup.exportTitle" class="font-mono text-xs font-bold uppercase tracking-wider text-[var(--ink)]">
+        Ekspor Berkas Terenkripsi
       </p>
-      <p class="text-xs text-[var(--ink-muted)]">
-        Hanya payload AES-GCM-256 terenkripsi yang dikirim. Tanpa master passphrase, file ini hanyalah deretan byte acak.
+      <p data-i18n="backup.exportDesc" class="text-xs text-[var(--ink-muted)]">
+        Hanya data terenkripsi yang dikirim. Tanpa sandi utama Anda, berkas cadangan ini tidak bisa dibuka siapa pun.
       </p>
       <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
         <button
@@ -27,7 +27,7 @@ import BottomSheetModal from "./BottomSheetModal.astro";
         >
           <span class="inline-flex items-center gap-2">
             <Share2 class="w-4 h-4" />
-            <span>Kirim via PoorDrops</span>
+            <span data-i18n="backup.sendPoorDrops">Kirim via PoorDrops</span>
           </span>
           <ArrowUpRight class="w-4 h-4" />
         </button>
@@ -38,19 +38,20 @@ import BottomSheetModal from "./BottomSheetModal.astro";
           class="vault-key min-h-12 px-4 rounded-full bg-[var(--porcelain)] text-[var(--porcelain-ink)] font-mono text-xs font-bold uppercase tracking-wider inline-flex items-center justify-center gap-2"
         >
           <Download class="w-4 h-4" />
-          <span>Unduh / Share .vaultomy</span>
+          <span data-i18n="backup.downloadBtn">Unduh / Bagikan .vaultomy</span>
         </button>
       </div>
     </div>
 
     <div class="pt-4 border-t border-[var(--border-soft)] space-y-2.5">
-      <p class="font-mono text-xs font-bold uppercase tracking-wider text-[var(--ink)]">
-        Impor Cadangan atau Paket yusrb2-bridge-v1
+      <p data-i18n="backup.importTitle" class="font-mono text-xs font-bold uppercase tracking-wider text-[var(--ink)]">
+        Impor Cadangan atau Kiriman Ekosistem
       </p>
       <textarea
         id="bridge-import-textarea"
         rows="3"
-        placeholder="Tempel link #bridge= / string terkompresi dari PoorDrops, Walletomy, Lobotomi, atau pilih berkas .vaultomy..."
+        placeholder="Tempel tautan atau paket dari PoorDrops, Walletomy, Lobotomi, atau pilih berkas .vaultomy..."
+        data-i18n-placeholder="backup.importPlaceholder"
         class="vault-well w-full p-3 font-mono text-xs text-[var(--ink)]"
       ></textarea>
 
@@ -61,7 +62,7 @@ import BottomSheetModal from "./BottomSheetModal.astro";
           class="vault-key min-h-12 px-4 rounded-full bg-[var(--surface-soft)] text-[var(--ink)] font-mono text-xs font-bold uppercase tracking-wider inline-flex items-center gap-2"
         >
           <Upload class="w-4 h-4" />
-          <span>Pilih Berkas .vaultomy</span>
+          <span data-i18n="backup.pickFileBtn">Pilih Berkas .vaultomy</span>
         </button>
         <input
           id="modal-import-file-input"
@@ -73,7 +74,8 @@ import BottomSheetModal from "./BottomSheetModal.astro";
         <button
           type="button"
           id="apply-bridge-string-btn"
-          class="vault-key min-h-12 px-5 rounded-full bg-[var(--sunbeam)] text-[var(--sunbeam-ink)] font-mono text-xs font-bold uppercase tracking-wider"
+          data-i18n="backup.processBtn"
+          class="vault-key min-h-12 px-5 rounded-full bg-[var(--mustard-soft)] text-[var(--mustard-ink)] font-mono text-xs font-bold uppercase tracking-wider"
         >
           Proses Paket
         </button>
@@ -82,8 +84,8 @@ import BottomSheetModal from "./BottomSheetModal.astro";
     </div>
 
     <div class="pt-4 border-t border-[var(--border-soft)] space-y-2">
-      <p class="font-mono text-xs uppercase tracking-wider text-[var(--ink-muted)]">
-        Metadata Publik untuk yusrb2-os (yusrb2_vaultomy_meta)
+      <p data-i18n="backup.metaTitle" class="font-mono text-xs uppercase tracking-wider text-[var(--ink-muted)]">
+        Status Ringkas untuk yusrb2-os
       </p>
       <pre
         id="public-meta-preview"
