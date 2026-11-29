@@ -1,0 +1,392 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Vaultomy — Brankas Lokal AES-256</title>
+  <meta name="description" content="Brankas sandi, PIN, recovery code, dan catatan rahasia terenkripsi AES-256-GCM lokal tanpa server.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Onest:wght@400;500;600;700&display=swap">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@phosphor-icons/web@2.1.2/src/regular/style.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@phosphor-icons/web@2.1.2/src/bold/style.css">
+  <link rel="stylesheet" href="./style.css">
+</head>
+<body>
+  <!-- LOCK SCREEN (Hick's Law: 1 passphrase input + 1 primary action) -->
+  <main id="lock-screen" class="lock-shell" aria-labelledby="lock-heading">
+    <header class="spec-bar">
+      <span class="mono spec-id">VAULTOMY // 01</span>
+      <span class="spec-stamp is-locked">
+        <i class="ph-bold ph-lock-simple" aria-hidden="true"></i>
+        <span>TERKUNCI</span>
+      </span>
+      <span class="mono spec-cipher">PBKDF2-310K · AES-256-GCM</span>
+    </header>
+
+    <section class="lock-grid">
+      <div class="lock-editorial">
+        <div class="bauhaus-emblem" aria-hidden="true">
+          <div class="emblem-block"></div>
+          <div class="emblem-dot"></div>
+          <i class="ph-bold ph-lock-key emblem-icon"></i>
+        </div>
+        <p class="mono eyebrow">MODUL PENYIMPANAN KREDENSIAL LOKAL</p>
+        <h1 id="lock-heading" class="lock-title">Buka Brankas.</h1>
+        <p id="lock-subtitle" class="lock-subtitle">
+          Masukkan Master Passphrase untuk mendekripsi arsip dari penyimpanan lokal perangkat ini.
+        </p>
+      </div>
+
+      <div class="lock-panel">
+        <form id="unlock-form" class="unlock-form" novalidate>
+          <label for="master-passphrase" class="field-label">
+            <span>MASTER PASSPHRASE</span>
+            <span id="lock-mode-tag" class="mono mode-tag">VERIFIKASI</span>
+          </label>
+
+          <div class="input-row">
+            <input
+              id="master-passphrase"
+              name="passphrase"
+              type="password"
+              class="mono text-input pass-input"
+              placeholder="Ketik master passphrase..."
+              autocomplete="off"
+              autocapitalize="off"
+              spellcheck="false"
+              required
+            >
+            <button
+              type="button"
+              id="toggle-master-vis"
+              class="btn icon-btn"
+              aria-label="Tampilkan atau sembunyikan passphrase"
+              title="Tampilkan / sembunyikan"
+            >
+              <i class="ph ph-eye" aria-hidden="true"></i>
+            </button>
+          </div>
+
+          <div id="setup-entropy" class="entropy-strip" hidden>
+            <div class="entropy-meta">
+              <span class="mono">KEKUATAN PASSPHRASE</span>
+              <span id="setup-entropy-label" class="mono">0 bit · Kosong</span>
+            </div>
+            <div class="entropy-track">
+              <div id="setup-entropy-bar" class="entropy-fill"></div>
+            </div>
+          </div>
+
+          <p id="lock-error" class="error-banner" role="alert" hidden></p>
+
+          <button type="submit" id="unlock-submit" class="btn btn-primary btn-block">
+            <i class="ph-bold ph-lock-open" aria-hidden="true"></i>
+            <span id="unlock-submit-text">Buka Brankas</span>
+          </button>
+        </form>
+
+        <footer class="lock-footer">
+          <p class="mono foot-note">Zero-server. Passphrase hilang = data musnah permanen.</p>
+          <button type="button" id="lock-import-btn" class="btn btn-ghost btn-sm">
+            <i class="ph ph-upload-simple" aria-hidden="true"></i>
+            <span>Pulihkan Cadangan</span>
+          </button>
+        </footer>
+      </div>
+    </section>
+  </main>
+
+  <!-- VAULT WORKSPACE -->
+  <div id="vault-app" class="app-shell" hidden>
+    <header class="topbar">
+      <div class="brand-cluster">
+        <span class="brand-mark">VAULTOMY</span>
+        <span id="entry-count-badge" class="mono count-badge">0 ENTRI</span>
+      </div>
+
+      <div class="telemetry-cluster">
+        <div class="autolock-pill" title="Batas waktu tidak aktif sebelum kunci memori dihapus">
+          <i class="ph ph-timer" aria-hidden="true"></i>
+          <span class="mono">AUTO-LOCK</span>
+          <span id="autolock-timer" class="mono timer-readout">03:00</span>
+        </div>
+      </div>
+
+      <div class="action-cluster">
+        <button type="button" id="open-generator-btn" class="btn btn-outline">
+          <i class="ph ph-keyhole" aria-hidden="true"></i>
+          <span>Generator</span>
+        </button>
+        <button type="button" id="open-bridge-btn" class="btn btn-outline">
+          <i class="ph ph-arrows-left-right" aria-hidden="true"></i>
+          <span>Cadangan / Bridge</span>
+        </button>
+        <button type="button" id="add-entry-btn" class="btn btn-primary">
+          <i class="ph-bold ph-plus" aria-hidden="true"></i>
+          <span>Tambah</span>
+        </button>
+        <button type="button" id="lock-vault-btn" class="btn btn-danger">
+          <i class="ph-bold ph-lock-simple" aria-hidden="true"></i>
+          <span>Kunci</span>
+        </button>
+      </div>
+    </header>
+
+    <div class="editorial-grid">
+      <aside class="left-rail" aria-label="Pencarian dan Filter Kategori">
+        <div class="rail-block">
+          <label for="search-input" class="field-label">
+            <span>PENCARIAN INSTAN</span>
+            <kbd class="mono kbd-tag">/</kbd>
+          </label>
+          <div class="search-box">
+            <i class="ph ph-magnifying-glass search-icon" aria-hidden="true"></i>
+            <input
+              id="search-input"
+              type="search"
+              class="text-input search-input"
+              placeholder="Cari layanan, user, atau label..."
+              autocomplete="off"
+              spellcheck="false"
+            >
+            <button
+              type="button"
+              id="clear-search-btn"
+              class="btn icon-btn"
+              aria-label="Bersihkan pencarian"
+              hidden
+            >
+              <i class="ph ph-x" aria-hidden="true"></i>
+            </button>
+          </div>
+        </div>
+
+        <div class="rail-block">
+          <p class="field-label"><span>KATEGORI (4)</span></p>
+          <nav id="category-nav" class="filter-list" role="tablist" aria-label="Filter kategori">
+            <button type="button" class="filter-btn is-active" data-filter="all" role="tab" aria-selected="true">
+              <span class="filter-label">
+                <i class="ph ph-stack" aria-hidden="true"></i>
+                <span>Semua</span>
+              </span>
+              <span class="mono filter-count" data-count-for="all">0</span>
+            </button>
+            <button type="button" class="filter-btn" data-filter="login" role="tab" aria-selected="false">
+              <span class="filter-label">
+                <i class="ph ph-sign-in" aria-hidden="true"></i>
+                <span>Login</span>
+              </span>
+              <span class="mono filter-count" data-count-for="login">0</span>
+            </button>
+            <button type="button" class="filter-btn" data-filter="pin" role="tab" aria-selected="false">
+              <span class="filter-label">
+                <i class="ph ph-credit-card" aria-hidden="true"></i>
+                <span>PIN &amp; Kartu</span>
+              </span>
+              <span class="mono filter-count" data-count-for="pin">0</span>
+            </button>
+            <button type="button" class="filter-btn" data-filter="recovery_note" role="tab" aria-selected="false">
+              <span class="filter-label">
+                <i class="ph ph-shield-check" aria-hidden="true"></i>
+                <span>Recovery / Catatan</span>
+              </span>
+              <span class="mono filter-count" data-count-for="recovery_note">0</span>
+            </button>
+          </nav>
+        </div>
+
+        <div id="vault-telemetry" class="rail-telemetry">
+          <div class="telemetry-row">
+            <span class="mono">CIPHER</span>
+            <span id="meta-cipher" class="mono">AES-GCM-256</span>
+          </div>
+          <div class="telemetry-row">
+            <span class="mono">SALT ID</span>
+            <span id="meta-salt" class="mono">--------</span>
+          </div>
+          <div class="telemetry-row">
+            <span class="mono">DISIMPAN</span>
+            <span id="meta-saved" class="mono">-</span>
+          </div>
+        </div>
+      </aside>
+
+      <main class="ledger-column">
+        <div class="ledger-header">
+          <div class="ledger-title-wrap">
+            <h2 id="active-filter-title" class="ledger-title">Semua Entri</h2>
+            <span id="filtered-count-label" class="mono muted-text">0 ditampilkan</span>
+          </div>
+          <span class="mono redaction-note">
+            <i class="ph ph-eye-slash" aria-hidden="true"></i>
+            <span>Intip otomatis tertutup 10d</span>
+          </span>
+        </div>
+
+        <div id="entries-list" class="entries-ledger" aria-live="polite"></div>
+
+        <div id="empty-state" class="empty-state" hidden>
+          <div class="empty-mark" aria-hidden="true">
+            <i class="ph ph-archive-box"></i>
+          </div>
+          <h3 id="empty-title" class="empty-title">Brankas masih kosong.</h3>
+          <p id="empty-desc" class="empty-desc">
+            Belum ada entri terenkripsi di kategori ini. Tambahkan kredensial pertama Anda.
+          </p>
+          <button type="button" id="empty-add-btn" class="btn btn-primary">
+            <i class="ph-bold ph-plus" aria-hidden="true"></i>
+            <span>Tambah Entri Baru</span>
+          </button>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <!-- ENTRY EDITOR MODAL -->
+  <dialog id="entry-modal" class="bauhaus-dialog" aria-labelledby="entry-modal-title">
+    <form id="entry-form" class="dialog-inner" method="dialog" novalidate>
+      <header class="dialog-header">
+        <div>
+          <p class="mono eyebrow">ENTRI TERENKRIPSI</p>
+          <h2 id="entry-modal-title" class="dialog-title">Tambah Entri</h2>
+        </div>
+        <button type="button" id="close-entry-modal" class="btn icon-btn" aria-label="Tutup dialog">
+          <i class="ph-bold ph-x" aria-hidden="true"></i>
+        </button>
+      </header>
+
+      <div class="template-switcher" role="group" aria-label="Template entri">
+        <button type="button" class="tpl-btn is-active" data-template="login">
+          <i class="ph ph-sign-in" aria-hidden="true"></i>
+          <span>Login</span>
+        </button>
+        <button type="button" class="tpl-btn" data-template="pin">
+          <i class="ph ph-credit-card" aria-hidden="true"></i>
+          <span>PIN &amp; Kartu</span>
+        </button>
+        <button type="button" class="tpl-btn" data-template="recovery">
+          <i class="ph ph-key" aria-hidden="true"></i>
+          <span>2FA Recovery</span>
+        </button>
+        <button type="button" class="tpl-btn" data-template="note">
+          <i class="ph ph-note" aria-hidden="true"></i>
+          <span>Catatan Rahasia</span>
+        </button>
+      </div>
+
+      <div class="dialog-body">
+        <input type="hidden" id="entry-id" value="">
+
+        <div class="field-group">
+          <label for="entry-title" class="field-label">
+            <span id="entry-title-label">NAMA LAYANAN / LABEL</span>
+            <span class="mono required-mark">WAJIB</span>
+          </label>
+          <input id="entry-title" type="text" class="text-input" placeholder="cth. GitHub / BCA / Brankas Rumah" required>
+        </div>
+
+        <!-- Template: Login -->
+        <div id="tpl-fields-login" class="tpl-fieldset">
+          <div class="field-group">
+            <label for="login-username" class="field-label"><span>USER / EMAIL</span></label>
+            <input id="login-username" type="text" class="mono text-input" placeholder="nama@domain.com" autocomplete="off">
+          </div>
+          <div class="field-group">
+            <label for="login-password" class="field-label"><span>KATA SANDI</span></label>
+            <div class="input-row">
+              <input id="login-password" type="password" class="mono text-input" placeholder="Sandi rahasia..." autocomplete="off">
+              <button type="button" class="btn icon-btn toggle-secret-input" data-target="login-password" aria-label="Intip sandi di form">
+                <i class="ph ph-eye" aria-hidden="true"></i>
+              </button>
+              <button type="button" id="quick-gen-password" class="btn btn-outline" title="Buat sandi acak">
+                <i class="ph ph-shuffle" aria-hidden="true"></i>
+                <span>Acak</span>
+              </button>
+            </div>
+          </div>
+          <div class="field-group">
+            <label for="login-url" class="field-label"><span>URL LAYANAN</span></label>
+            <input id="login-url" type="url" class="mono text-input" placeholder="https://..." autocomplete="off">
+          </div>
+          <div class="field-group">
+            <label for="login-notes" class="field-label"><span>CATATAN TAMBAHAN</span></label>
+            <textarea id="login-notes" class="text-input text-area" rows="2" placeholder="Catatan opsional..."></textarea>
+          </div>
+        </div>
+
+        <!-- Template: PIN & Kartu -->
+        <div id="tpl-fields-pin" class="tpl-fieldset" hidden>
+          <div class="field-group">
+            <label for="pin-card-number" class="field-label"><span>NOMOR KARTU / ID PERANGKAT</span></label>
+            <input id="pin-card-number" type="text" class="mono text-input" placeholder="4111 •••• •••• 1234" autocomplete="off">
+          </div>
+          <div class="field-group">
+            <label for="pin-secret" class="field-label"><span>PIN (4–8 DIGIT)</span></label>
+            <div class="input-row">
+              <input id="pin-secret" type="password" inputmode="numeric" maxlength="12" class="mono text-input" placeholder="••••••" autocomplete="off">
+              <button type="button" class="btn icon-btn toggle-secret-input" data-target="pin-secret" aria-label="Intip PIN di form">
+                <i class="ph ph-eye" aria-hidden="true"></i>
+              </button>
+              <button type="button" id="quick-gen-pin" class="btn btn-outline" title="Buat PIN numerik acak">
+                <i class="ph ph-shuffle" aria-hidden="true"></i>
+                <span>Acak</span>
+              </button>
+            </div>
+          </div>
+          <div class="field-group">
+            <label for="pin-notes" class="field-label"><span>CATATAN</span></label>
+            <textarea id="pin-notes" class="text-input text-area" rows="2" placeholder="Tanggal kedaluwarsa atau lokasi brankas..."></textarea>
+          </div>
+        </div>
+
+        <!-- Template: 2FA Recovery -->
+        <div id="tpl-fields-recovery" class="tpl-fieldset" hidden>
+          <div class="field-group">
+            <label for="recovery-codes" class="field-label">
+              <span>DAFTAR RECOVERY CODE</span>
+              <span class="mono">1 KODE PER BARIS</span>
+            </label>
+            <textarea
+              id="recovery-codes"
+              class="mono text-input text-area"
+              rows="6"
+              placeholder="ABCD-1234&#10;EFGH-5678&#10;IJKL-9012"
+            ></textarea>
+          </div>
+        </div>
+
+        <!-- Template: Catatan Rahasia -->
+        <div id="tpl-fields-note" class="tpl-fieldset" hidden>
+          <div class="field-group">
+            <label for="note-content" class="field-label"><span>ISI CATATAN RAHASIA</span></label>
+            <textarea
+              id="note-content"
+              class="mono text-input text-area"
+              rows="7"
+              placeholder="Seed phrase, SSH key metadata, atau catatan sensitif..."
+            ></textarea>
+          </div>
+        </div>
+
+        <p id="entry-form-error" class="error-banner" role="alert" hidden></p>
+      </div>
+
+      <footer class="dialog-footer">
+        <button type="button" id="cancel-entry-modal" class="btn btn-outline">Batal</button>
+        <button type="submit" id="save-entry-btn" class="btn btn-primary">
+          <i class="ph-bold ph-floppy-disk" aria-hidden="true"></i>
+          <span>Simpan Terenkripsi</span>
+        </button>
+      </footer>
+    </form>
+  </dialog>
+
+  <!-- ZEIGARNIK CLIPBOARD TOAST -->
+  <div id="toast-region" class="toast-region" aria-live="polite" aria-atomic="true"></div>
+
+  <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.7/dist/gsap.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/lz-string@1.5.0/libs/lz-string.min.js"></script>
+  <script type="module" src="./app.js"></script>
+</body>
+</html>
